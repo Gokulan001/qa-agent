@@ -1,0 +1,250 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Fonts */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+
+  /* shadcn semantic tokens */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Brand — indigo → violet */
+  --color-brand: var(--brand-500);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-violet-500: var(--violet-500);
+
+  /* Charcoal scale */
+  --color-charcoal-950: var(--charcoal-950);
+  --color-charcoal-900: var(--charcoal-900);
+  --color-charcoal-850: var(--charcoal-850);
+  --color-charcoal-800: var(--charcoal-800);
+  --color-charcoal-700: var(--charcoal-700);
+  --color-charcoal-600: var(--charcoal-600);
+  --color-charcoal-500: var(--charcoal-500);
+  --color-charcoal-400: var(--charcoal-400);
+
+  /* Status */
+  --color-pass: var(--status-pass);
+  --color-recovery: var(--status-recovery);
+  --color-fail: var(--status-fail);
+
+  /* Severity heat */
+  --color-sev-low: var(--sev-low);
+  --color-sev-med: var(--sev-med);
+  --color-sev-high: var(--sev-high);
+  --color-sev-crit: var(--sev-crit);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.4);
+}
+
+/* Dark-only palette (html is always .dark) — set on :root so there is no flash. */
+:root,
+.dark {
+  --radius: 0.75rem;
+
+  /* Brand */
+  --brand-400: oklch(0.71 0.16 282);
+  --brand-500: oklch(0.62 0.198 280);
+  --brand-600: oklch(0.54 0.214 277);
+  --violet-500: oklch(0.63 0.21 300);
+
+  /* Charcoal */
+  --charcoal-950: oklch(0.155 0.008 277);
+  --charcoal-900: oklch(0.186 0.009 277);
+  --charcoal-850: oklch(0.214 0.010 277);
+  --charcoal-800: oklch(0.246 0.011 277);
+  --charcoal-700: oklch(0.31 0.012 277);
+  --charcoal-600: oklch(0.43 0.012 277);
+  --charcoal-500: oklch(0.56 0.013 277);
+  --charcoal-400: oklch(0.70 0.014 277);
+
+  /* Status */
+  --status-pass: oklch(0.74 0.16 158);
+  --status-recovery: oklch(0.80 0.145 78);
+  --status-fail: oklch(0.66 0.21 18);
+
+  /* Severity heat */
+  --sev-low: oklch(0.72 0.12 232);
+  --sev-med: oklch(0.81 0.14 82);
+  --sev-high: oklch(0.73 0.175 52);
+  --sev-crit: oklch(0.64 0.22 16);
+
+  /* shadcn semantic, mapped to charcoal + brand */
+  --background: var(--charcoal-950);
+  --foreground: oklch(0.965 0.004 277);
+  --card: var(--charcoal-900);
+  --card-foreground: oklch(0.965 0.004 277);
+  --popover: var(--charcoal-850);
+  --popover-foreground: oklch(0.965 0.004 277);
+  --primary: var(--brand-500);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: var(--charcoal-800);
+  --secondary-foreground: oklch(0.965 0.004 277);
+  --muted: var(--charcoal-800);
+  --muted-foreground: var(--charcoal-400);
+  --accent: var(--charcoal-800);
+  --accent-foreground: oklch(0.965 0.004 277);
+  --destructive: var(--status-fail);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: var(--brand-500);
+
+  /* Recharts palette */
+  --chart-1: var(--brand-500);
+  --chart-2: var(--status-pass);
+  --chart-3: var(--status-recovery);
+  --chart-4: var(--status-fail);
+  --chart-5: var(--violet-500);
+
+  /* Sidebar */
+  --sidebar: var(--charcoal-900);
+  --sidebar-foreground: oklch(0.965 0.004 277);
+  --sidebar-primary: var(--brand-500);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: var(--charcoal-800);
+  --sidebar-accent-foreground: oklch(0.965 0.004 277);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: var(--brand-500);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+    background-image: radial-gradient(
+      55rem 38rem at 50% -12%,
+      color-mix(in oklch, var(--brand-500) 13%, transparent),
+      transparent 72%
+    );
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+  /* Tabular figures everywhere numbers matter */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Layered glass surfaces */
+  .glass {
+    background-color: rgb(255 255 255 / 0.024);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid rgb(255 255 255 / 0.06);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.045),
+      0 10px 34px -16px rgb(0 0 0 / 0.7);
+  }
+  .glass-strong {
+    background-color: color-mix(in oklch, var(--charcoal-850) 86%, transparent);
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    border: 1px solid rgb(255 255 255 / 0.09);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+      0 24px 70px -24px rgb(0 0 0 / 0.8);
+  }
+  .glass-hover {
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.25s ease,
+      transform 0.2s ease;
+  }
+  .glass-hover:hover {
+    border-color: color-mix(in oklch, var(--brand-500) 45%, transparent);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+      0 14px 40px -18px rgb(0 0 0 / 0.7),
+      0 0 0 1px color-mix(in oklch, var(--brand-500) 18%, transparent),
+      0 0 32px -8px color-mix(in oklch, var(--brand-500) 35%, transparent);
+  }
+  .glow-accent {
+    box-shadow: 0 0 28px -6px color-mix(in oklch, var(--brand-500) 50%, transparent);
+  }
+  .hairline {
+    border-color: rgb(255 255 255 / 0.07);
+  }
+  .text-gradient-brand {
+    background-image: linear-gradient(
+      100deg,
+      var(--brand-400),
+      var(--violet-500)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+}
+
+/* Thin, dark, on-brand scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--charcoal-700) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--charcoal-700);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--charcoal-600);
+}

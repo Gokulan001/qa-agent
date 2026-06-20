@@ -1,0 +1,26 @@
+# secrets / env
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# node / next
+node_modules/
+.next/
+
+# databases (sqlite checkpoints + runs)
+*.db
+*.sqlite3
+
+# generated test artifacts
+backend/screenshots/
+
+# local tool/editor settings
+.claude/settings.local.json
+.DS_Store

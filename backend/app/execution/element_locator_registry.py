@@ -1,0 +1,39 @@
+# ---------------------------------------
+# Static Locator Registry
+# single-arg lambdas — (page) -> locator
+# no data parameter needed — locates by page structure only
+# ---------------------------------------
+ELEMENT_LOCATOR_REGISTRY = {
+    "logout_button":       lambda page: page.get_by_role("button", name="Sign out"),
+    "checkout_button":     lambda page: page.get_by_role("link", name="Proceed to Checkout"),
+    "place_order_button":  lambda page: page.get_by_role("button", name="Place Order"),
+    "cart_item":           lambda page: page.locator("h3.line-clamp-1").first,
+    "item_title":          lambda page: page.locator("h1").first,
+    "tip_selection_group": lambda page: page.get_by_text("Show your appreciation"),
+    "reorder_button":      lambda page: page.get_by_role("button", name="Reorder"),
+    "order_confirmation":  lambda page: page.get_by_role("heading", name="Order Confirmed!"),
+    "login_error":         lambda page: page.get_by_text("Invalid").first,
+    "signup_error":        lambda page: page.get_by_text("already exists").first,
+    "login_page":          lambda page: page.get_by_role("button", name="Sign in"),
+    "tip_confirmed_text":  lambda page: page.get_by_text("Tip:").first,
+
+}
+
+# ---------------------------------------
+# Dynamic Locator Registry
+# two-arg lambdas — (page, params: dict) -> locator
+# params is the full resolved_params dict from step parameters
+# scoped by item identity first to avoid matching wrong card
+# ---------------------------------------
+DYNAMIC_LOCATOR_REGISTRY = {
+    # finds h3 containing this specific item name — scoped, not .first
+    "cart_item_name":     lambda page, params: page.locator("h3.line-clamp-1", has_text=params["item_name"]),
+
+    # finds cart card containing this item, then its quantity span
+    "cart_quantity_span": lambda page, params: page.locator("div", has=page.locator("h3.line-clamp-1", has_text=params["item_name"])).locator("span.w-6.text-center.font-semibold"),
+
+    "search_result_item": lambda page, params: page.locator(f"a[href*='{params['search_query'].lower().replace(' ', '-')}']").first,
+
+    "category_heading":   lambda page, params: page.get_by_role("heading", name=params["category_name"]),
+    "item_detail_title":  lambda page, params: page.get_by_role("heading", name=params["item_name"])
+  }

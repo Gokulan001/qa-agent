@@ -1,0 +1,332 @@
+from datetime import datetime
+import json
+
+from playwright.async_api import Page, async_playwright
+
+from app.models.enums import ExecutionStatus, HumanReviewAction
+from app.models.schemas import ExecutedActionResult, PlannedActionStep, QAAgentRuntimeState
+from app.actions.flavorjet import (
+    login_action, logout_action, signup_action,
+    navigate_to_menu_action, browse_category_action,
+    view_item_detail_action, search_menu_action,
+    add_item_to_cart_action, quick_add_item_action,
+    customize_and_add_item_action, view_cart_action,
+    update_cart_quantity_action, remove_cart_item_action,
+    proceed_to_checkout_action, fill_checkout_address_action,
+    select_tip_action, place_order_action,
+    view_order_history_action, view_order_detail_action,
+    reorder_action, view_profile_action, update_profile_address_action,
+    IDEMPOTENCY_STATE_CHECKS
+)
+from app.execution.observability import RuntimeEvidenceCollector, register_observability_listeners
+from app.execution.runtime_context import RuntimeExecutionContext
+from app.execution.evidence_normalizer import normalize_execution_evidence
+from app.execution.screenshot_capture import capture_screenshot
+from app.models.schemas import ScreenshotArtifact, AssertionSpec, StepVerificationResult, ValidationFailure
+from app.execution.action_validation_profiles import resolve_validation_profile
+from app.execution.assertion_engine import evaluate_assertion
+from app.execution.recovery import classify_failure, execute_recovery_chain
+
+
+# ---------------------------------------
+# Action Registry
+# ---------------------------------------
+ACTION_REGISTRY = {
+  "login": login_action,
+  "logout": logout_action,
+  "signup": signup_action,
+  "navigate_to_menu": navigate_to_menu_action,
+  "browse_category": browse_category_action,
+  "view_item_detail": view_item_detail_action,
+  "search_menu": search_menu_action,
+  "add_item_to_cart": add_item_to_cart_action,
+  "quick_add_item": quick_add_item_action,
+  "customize_and_add_item": customize_and_add_item_action,
+  "view_cart": view_cart_action,
+  "update_cart_quantity": update_cart_quantity_action,
+  "remove_cart_item": remove_cart_item_action,
+  "proceed_to_checkout": proceed_to_checkout_action,
+  "fill_checkout_address": fill_checkout_address_action,
+  "select_tip": select_tip_action,
+  "place_order": place_order_action,
+  "view_order_history": view_order_history_action,
+  "view_order_detail": view_order_detail_action,
+  "reorder": reorder_action,
+  "view_profile": view_profile_action,
+  "update_profile_address": update_profile_address_action
+}
+
+# ---------------------------------------
+# Browser Initialization
+# ---------------------------------------
+async def initialize_browser_session():
+  playwright = await async_playwright().start()
+  browser = await playwright.chromium.launch(headless=False)
+  context = await browser.new_context()
+  page = await browser.new_page()
+  print("\nBrowser Session Initialized\n")
+  return {
+    "playwright": playwright,
+    "context": context,
+    "browser": browser,
+    "page": page
+  }
+
+# ---------------------------------------
+# Single Step Executor
+# ---------------------------------------
+async def execute_action_step(page: Page, step: PlannedActionStep) -> tuple[ExecutedActionResult, ScreenshotArtifact | None]:
+  started_at = datetime.now()
+  action_name = step.action_name
+  action_function = ACTION_REGISTRY[action_name]
+
+  print(f"\nResolving Action: {action_name}")
+
+  try:
+    print(f"\nExecuting Action Function: {action_name}")
+    await action_function(page=page, parameters=step.parameters)
+
+    return ExecutedActionResult(
+      step_id=step.step_id,
+      action_name=action_name,
+      execution_status=ExecutionStatus.COMPLETED,
+      execution_message="Action executed successfully",
+      started_at=started_at,
+      completed_at=datetime.now(),
+      retry_attempts=0,
+    ), None
+
+  except Exception as execution_error:
+    print(f"\nExecution Error: {str(execution_error)}")
+
+    idempotency_check_performed = False
+    idempotency_check_passed = False
+
+    state_check_fn = IDEMPOTENCY_STATE_CHECKS.get(action_name)
+    if state_check_fn:
+      idempotency_check_performed = True
+      idempotency_check_passed = await state_check_fn(page)
+      if idempotency_check_passed:
+        print(f"[Idempotency] Action '{action_name}' already succeeded — skipping retry")
+        return ExecutedActionResult(
+          step_id=step.step_id,
+          action_name=action_name,
+          execution_status=ExecutionStatus.COMPLETED,
+          execution_message="Action succeeded (confirmed via state check)",
+          started_at=started_at,
+          completed_at=datetime.now(),
+          retry_attempts=0,
+          idempotency_check_performed=True,
+          idempotency_check_passed=True,
+        ), None
+
+    failure_type = classify_failure(execution_error)
+    recovered, recovery_attempts = await execute_recovery_chain(
+      page=page,
+      action_fn=action_function,
+      parameters=step.parameters,
+      failure_type=failure_type,
+      attempt_offset=1,
+    )
+
+    if recovered:
+      return ExecutedActionResult(
+        step_id=step.step_id,
+        action_name=action_name,
+        execution_status=ExecutionStatus.COMPLETED,
+        execution_message="Action recovered successfully",
+        started_at=started_at,
+        completed_at=datetime.now(),
+        retry_attempts=len(recovery_attempts),
+        recovery_attempts=recovery_attempts,
+        idempotency_check_performed=idempotency_check_performed,
+        idempotency_check_passed=idempotency_check_passed,
+      ), None
+
+    screenshot = await capture_screenshot(page=page, name=f"step_fail_{step.step_id}", step_id=step.step_id)
+    return ExecutedActionResult(
+      step_id=step.step_id,
+      action_name=action_name,
+      execution_status=ExecutionStatus.FAILED,
+      execution_message="Action failed after recovery attempts",
+      started_at=started_at,
+      completed_at=datetime.now(),
+      retry_attempts=len(recovery_attempts),
+      error_message=str(execution_error),
+      recovery_attempts=recovery_attempts,
+      idempotency_check_performed=idempotency_check_performed,
+      idempotency_check_passed=idempotency_check_passed,
+    ), screenshot
+
+
+# ---------------------------------------
+# Action Sequence Executor
+# ---------------------------------------
+async def execute_action_sequence(
+    page: Page,
+    planned_steps: list[PlannedActionStep],
+    runtime_context: RuntimeExecutionContext,
+    flow_template_keys: list[str]
+) -> tuple[list[ExecutedActionResult], list[ScreenshotArtifact], list[StepVerificationResult]]:
+
+    execution_results = []
+    step_screenshots = []
+    step_verification_results = []
+
+    print("\nStarting Planned Action Execution\n")
+    for planned_step in planned_steps:
+        runtime_context.current_step_id = planned_step.step_id
+        runtime_context.current_action_name = planned_step.action_name
+        started_at = datetime.now()
+
+        step_result, screenshot = await execute_action_step(page=page, step=planned_step)
+        runtime_context.current_url = page.url
+        execution_results.append(step_result)
+        if screenshot:
+            step_screenshots.append(screenshot)
+
+        profile = resolve_validation_profile(planned_step.action_name, flow_template_keys)
+        executed_assertions = []
+        passed_keys = []
+        failed_assertions = []
+        validation_screenshots = []
+
+        if profile:
+            for assertion_dict in profile["assertions"]:
+                spec = AssertionSpec(**assertion_dict)
+                executed_assertions.append(spec.assertion_key)
+                result = await evaluate_assertion(
+                    page=page,
+                    spec=spec,
+                    step_parameters=planned_step.parameters
+                )
+                if result["passed"]:
+                    passed_keys.append(spec.assertion_key)
+                else:
+                    failed_assertions.append(ValidationFailure(
+                        assertion_id=spec.assertion_key,
+                        failed_step_id=planned_step.step_id,
+                        expected_value=str(spec.locator_key or spec.assertion_type),
+                        actual_value=str(result["actual_value"]),
+                        failure_reason=str(result["failure_reason"])
+                    ))
+                    fail_screenshot = await capture_screenshot(
+                        page=page,
+                        name=f"assert_fail_{spec.assertion_key}",
+                        step_id=planned_step.step_id
+                    )
+                    if fail_screenshot:
+                        validation_screenshots.append(fail_screenshot)
+                        step_screenshots.append(fail_screenshot)
+        else:
+            print(f"[Validation] No profile found for action: {planned_step.action_name}")
+
+        step_verification_results.append(StepVerificationResult(
+            step_id=planned_step.step_id,
+            action_name=planned_step.action_name,
+            execution_status=step_result.execution_status,
+            execution_message=step_result.execution_message,
+            executed_assertions=executed_assertions,
+            passed_assertion_keys=passed_keys,
+            failed_assertions=failed_assertions,
+            screenshots=validation_screenshots,
+            started_at=started_at,
+            completed_at=datetime.now()
+        ))
+
+    return execution_results, step_screenshots, step_verification_results
+
+
+# ---------------------------------------
+# Browser Cleanup
+# ---------------------------------------
+async def finalize_browser_session(browser, context, playwright):
+  await browser.close()
+  await context.close()
+  await playwright.stop()
+  print("\nBrowser Session Closed\n")
+
+# ---------------------------------------
+# Executor Node
+# ---------------------------------------
+async def test_executor_node(state: QAAgentRuntimeState):
+  execution_plan = state["active_execution_plan"]
+  browser_session = await initialize_browser_session()
+
+  playwright = browser_session["playwright"]
+  browser = browser_session["browser"]
+  context = browser_session["context"]
+  page = browser_session["page"]
+
+  runtime_context = RuntimeExecutionContext()
+  evidence_collector = RuntimeEvidenceCollector()
+  register_observability_listeners(page=page, context=context, runtime_context=runtime_context, collector=evidence_collector)
+
+  flow_template_keys = execution_plan.flow_template_keys
+
+  execution_results, step_screenshots, step_verification_results = await execute_action_sequence(
+    page=page,
+    planned_steps=execution_plan.planned_steps,
+    runtime_context=runtime_context,
+    flow_template_keys=flow_template_keys
+  )
+
+  print("\nCollected Console Events\n")
+  print(json.dumps(evidence_collector.console_events, indent=2))
+
+  print("\nCollected Page Errors\n")
+  print(json.dumps(evidence_collector.page_errors, indent=2))
+
+  print("\nCollected Failed Requests\n")
+  print(json.dumps(evidence_collector.failed_requests, indent=2))
+
+  print("\nCollected Failed Responses\n")
+  print(json.dumps(evidence_collector.failed_responses, indent=2))
+
+  execution_evidence_bundle = normalize_execution_evidence(evidence_collector=evidence_collector)
+
+  if step_screenshots:
+    execution_evidence_bundle = execution_evidence_bundle.model_copy(
+      update={"screenshots": execution_evidence_bundle.screenshots + step_screenshots}
+    )
+
+  print("\nExecution Evidence Bundle\n")
+  print(json.dumps(execution_evidence_bundle.model_dump(mode="json"), indent=2))
+
+  output = {
+    "executed_action_results": [
+      result.model_dump(mode="json") for result in execution_results
+    ],
+    "updated_at": datetime.now().isoformat(),
+    "current_execution_status": ExecutionStatus.COMPLETED.value
+  }
+  print(json.dumps(output, indent=2))
+
+  # All page work (actions + inline assertions + evidence) is done by here.
+  # Close the browser now - a rerun opens a fresh one, so nothing downstream needs it.
+  await finalize_browser_session(browser=browser, context=context, playwright=playwright)
+
+  decision = state.get("human_review_decision")
+  is_rerun = decision is not None and decision.review_action == HumanReviewAction.RERUN_EXECUTION
+
+  result = {
+    "active_page": None,
+    "executed_action_results": execution_results,
+    "updated_at": datetime.now(),
+    "current_execution_status": ExecutionStatus.COMPLETED,
+    "execution_evidence_bundle": execution_evidence_bundle,
+    "step_verification_results": step_verification_results,
+  }
+  if is_rerun:
+    result["rerun_attempt_count"] = (state.get("rerun_attempt_count", 0) or 0) + 1
+  return result
+
+
+def resolve_action_parameters():
+  pass
+
+def capture_execution_artifacts():
+  pass
+
+def handle_execution_recovery():
+  pass
