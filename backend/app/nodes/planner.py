@@ -418,7 +418,10 @@ def test_planner_node(state: QAAgentRuntimeState):
         flow_template_keys=execution_plan.flow_template_keys,
         supported_assertions=supported_assertions,
     )
-    execution_plan = execution_plan.model_copy(update={"validation_assertions": resolved_assertions})
+    execution_plan = execution_plan.model_copy(update={
+        "validation_assertions": resolved_assertions,
+        "created_at": datetime.now(),
+    })
 
     result = {
         "active_execution_plan": execution_plan,

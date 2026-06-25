@@ -66,7 +66,8 @@ export function useReport(id: string) {
 export function useStartRun() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (instruction: string) => api.startRun(instruction),
+    mutationFn: ({ instruction, demoScenario }: { instruction: string; demoScenario?: string }) =>
+      api.startRun(instruction, demoScenario),
     retry: 0,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.runs() });

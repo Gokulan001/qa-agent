@@ -153,6 +153,14 @@ ACTION_VALIDATION_PROFILES = {
             {"assertion_key": "profile_url", "assertion_type": AssertionType.URL_CONTAINS, "locator_key": None, "parameter_keys": []},
         ]
     },
+
+    # Demo-only profile — AI_QA_DEMO_TEXT never exists on any real page.
+    # Used by ASSERTION_FAILURE / RERUN / REPLAN demo scenarios for guaranteed deterministic failure.
+    "demo_assertion_failure": {
+        "assertions": [
+            {"assertion_key": "demo_text_visible", "assertion_type": AssertionType.TEXT_VISIBLE, "locator_key": "demo_failure_text", "parameter_keys": []},
+        ]
+    },
 }
 
 
@@ -168,7 +176,6 @@ ACTION_OUTCOME_MAP = {
     "view_item_detail":          "item_detail_viewed",
     "search_menu":               "menu_searched",
     "add_item_to_cart":          "item_added_to_cart",
-    "customize_and_add_item":    "item_added_to_cart",
     "view_cart":                 "cart_viewed",
     "update_cart_quantity":      "cart_quantity_updated",
     "remove_cart_item":          "cart_item_removed",

@@ -54,5 +54,9 @@ async def evaluate_assertion(
         return {"passed": True, "actual_value": None, "failure_reason": None}
 
     except Exception as e:
-        print(f"[Assertion FAIL] {spec.assertion_key} — {str(e)[:120]}")
-        return {"passed": False, "actual_value": None, "failure_reason": str(e)[:300]}
+        # Playwright dumps the full accessibility tree in the error — strip it, keep first line only
+        raw = str(e)
+        first_line = raw.split("\n")[0].split("Call log:")[0].strip()
+        reason = first_line[:200] if first_line else raw[:200]
+        print(f"[Assertion FAIL] {spec.assertion_key} — {reason}")
+        return {"passed": False, "actual_value": None, "failure_reason": reason}

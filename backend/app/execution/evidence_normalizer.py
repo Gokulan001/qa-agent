@@ -14,7 +14,7 @@ def normalize_execution_evidence(evidence_collector):
   console_logs = [
     ConsoleLogArtifact(
       log_id=f"console_{index}",
-      step_id=event["step_id"],
+      step_id=event["step_id"] or "setup",
       log_level=event["event_type"],
       message=sanitize(event["message"]),
       action_name=event["action_name"],
@@ -27,7 +27,7 @@ def normalize_execution_evidence(evidence_collector):
   page_error_logs = [
     ConsoleLogArtifact(
       log_id=f"pageerror_{index}",
-      step_id=event["step_id"],
+      step_id=event["step_id"] or "setup",
       log_level="pageerror",
       message=sanitize(event["error"]),
       action_name=event["action_name"],
@@ -40,7 +40,7 @@ def normalize_execution_evidence(evidence_collector):
   request_failure_logs = [
     NetworkLogArtifact(
       request_id=f"req_fail_{index}",
-      step_id=event["step_id"],
+      step_id=event["step_id"] or "setup",
       request_url=sanitize(event["url"]),
       http_method=event["method"],
       status_code=0,
@@ -56,7 +56,7 @@ def normalize_execution_evidence(evidence_collector):
   response_failure_logs = [
     NetworkLogArtifact(
       request_id=f"resp_fail_{index}",
-      step_id=event["step_id"],
+      step_id=event["step_id"] or "setup",
       request_url=sanitize(event["url"]),
       http_method=event["method"],
       status_code=event["status_code"],

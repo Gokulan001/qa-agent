@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime
 
 from playwright.async_api import BrowserContext, ConsoleMessage, Page, Request, Response
@@ -122,7 +123,7 @@ def handle_request_failed(
 # Failed Response Listener
 # ---------------------------------------
 
-def handle_response_received(
+async def handle_response_received(
     response: Response,
     runtime_context: RuntimeExecutionContext,
     collector: RuntimeEvidenceCollector
@@ -130,11 +131,18 @@ def handle_response_received(
     if response.status < 400:
         return
 
+    body_text = None
+    try:
+        raw = await response.body()
+        body_text = raw.decode("utf-8", errors="replace")[:300]
+    except Exception:
+        body_text = response.status_text
+
     normalised_response_failure = {
         "url": response.url,
         "method": response.request.method,
         "status_code": response.status,
-        "status_text": response.status_text,
+        "status_text": body_text or response.status_text,
         "step_id": runtime_context.current_step_id,
         "action_name": runtime_context.current_action_name,
         "timestamp": datetime.now().isoformat()
@@ -142,7 +150,7 @@ def handle_response_received(
 
     collector.failed_responses.append(normalised_response_failure)
 
-    print(f"[Response Failed] {response.url}")
+    print(f"[Response Failed] {response.status} {response.url} — {body_text or ''}")
 
 
 # ---------------------------------------
@@ -193,11 +201,11 @@ def register_observability_listeners(
 
     page.on(
         "response",
-        lambda response: handle_response_received(
+        lambda response: asyncio.ensure_future(handle_response_received(
             response=response,
             runtime_context=runtime_context,
             collector=collector
-        )
+        ))
     )
 
     print("\nObservability listeners registered\n")

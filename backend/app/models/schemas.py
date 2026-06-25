@@ -179,6 +179,7 @@ class JiraIssuePayload(BaseModel):
 class QAAgentRuntimeState(TypedDict):
   run_id: str
   user_instruction: str
+  demo_scenario: str | None
   current_execution_status: ExecutionStatus
   current_step_index: int
   rerun_attempt_count: int
@@ -201,3 +202,5 @@ class QAAgentRuntimeState(TypedDict):
 
 class PlannerInputState(TypedDict):
   user_instruction: str
+  run_id: str
+  demo_scenario: str | None

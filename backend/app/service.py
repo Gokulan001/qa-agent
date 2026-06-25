@@ -43,6 +43,7 @@ from langgraph.types import Command
 from app.graph import get_graph
 from app.persistence.mappers import state_to_finalize
 from app.persistence.run_repository import create_run, finalize_run
+from app.models.api_schemas import RunExecutionStatus, RunReviewStatus
 
 _tasks: set[asyncio.Task] = set()
 
@@ -60,7 +61,11 @@ async def _run_graph(run_id: str, payload, is_resume: bool) -> None:
     if is_resume:
       await graph.ainvoke(Command(resume=payload), config=config)
     else:
-      await graph.ainvoke({"user_instruction": payload}, config=config)
+      await graph.ainvoke({
+          "run_id": run_id,
+          "user_instruction": payload["user_instruction"],
+          "demo_scenario": payload.get("demo_scenario"),
+      }, config=config)
 
     snapshot = await graph.aget_state(config)
     if snapshot.next:
@@ -68,14 +73,30 @@ async def _run_graph(run_id: str, payload, is_resume: bool) -> None:
       return
     finalize_run(run_id=run_id, **state_to_finalize(snapshot.values))
   except Exception as error:
+    import traceback
     print(f"[run {run_id}] execution error: {error}")
+    traceback.print_exc()
+    # Finalize as FAILED so the FE never gets stuck on loading state
+    try:
+      finalize_run(
+        run_id=run_id,
+        execution_status=RunExecutionStatus.FAILED,
+        review_status=RunReviewStatus.NOT_REQUIRED,
+        recovered=False,
+        recovery_count=0,
+        severity=None,
+        jira_issue_key=None,
+        detail_json={"error": str(error), "traceback": traceback.format_exc()},
+      )
+    except Exception as finalize_error:
+      print(f"[run {run_id}] failed to finalize after error: {finalize_error}")
 
 
-def start_run(user_instruction: str) -> str:
+def start_run(user_instruction: str, demo_scenario: str | None = None) -> str:
   """Schedule a run in the background and return its id immediately."""
   run_id = f"run_{uuid4().hex[:12]}"
   create_run(run_id=run_id, test_name=user_instruction[:60], user_instruction=user_instruction)
-  _schedule(_run_graph(run_id, user_instruction, is_resume=False))
+  _schedule(_run_graph(run_id, {"user_instruction": user_instruction, "demo_scenario": demo_scenario}, is_resume=False))
   return run_id
 
 

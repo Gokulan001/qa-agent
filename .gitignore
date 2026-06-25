@@ -17,6 +17,13 @@ node_modules/
 # databases (sqlite checkpoints + runs)
 *.db
 *.sqlite3
+*.db-shm
+*.db-wal
+
+# scratch / local test scripts
+backend/test_agent.py
+backend/test_dummy.py
+backend/test_jira.py
 
 # generated test artifacts
 backend/screenshots/
@@ -24,3 +31,7 @@ backend/screenshots/
 # local tool/editor settings
 .claude/settings.local.json
 .DS_Store
+
+# task/notes files — local only
+backend/tasks/*.md
+frontend/README.md
