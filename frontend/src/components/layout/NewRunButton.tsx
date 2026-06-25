@@ -18,26 +18,58 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useStartRun } from "@/lib/query/hooks";
 
-const SUGGESTIONS = [
-  "verify checkout shows an error for an invalid credit card",
-  "add a burger to the cart and verify it appears",
-  "browse the burgers category and verify items load",
+interface DemoScenario {
+  label: string;
+  instruction: string;
+  demoScenario: string;
+  description: string;
+}
+
+const DEMO_SCENARIOS: DemoScenario[] = [
+  {
+    label: "Network Failure + Jira",
+    instruction: "navigate to the menu and browse categories",
+    demoScenario: "NETWORK_FAILURE",
+    description: "503 on /menu → evidence captured → failure pipeline → Jira ticket",
+  },
+  {
+    label: "Self-Healing Recovery",
+    instruction: "navigate to the menu and browse categories",
+    demoScenario: "SELF_HEALING",
+    description: "Bad selector attempt 1 → retry fires in ~2s → recovers on attempt 2",
+  },
+  {
+    label: "Checkout Failure",
+    instruction: "add a burger to cart and proceed to checkout",
+    demoScenario: "CHECKOUT_FAILURE",
+    description: "Multi-step flow succeeds → 422 on /checkout → failure pipeline → Jira",
+  },
 ];
 
 export function NewRunButton() {
   const [open, setOpen] = useState(false);
   const [instruction, setInstruction] = useState("");
+  const [selectedScenario, setSelectedScenario] = useState<DemoScenario | null>(null);
   const router = useRouter();
   const startRun = useStartRun();
+
+  const selectScenario = (scenario: DemoScenario) => {
+    setSelectedScenario(scenario);
+    setInstruction(scenario.instruction);
+  };
 
   const submit = async () => {
     const value = instruction.trim();
     if (!value) return;
     try {
-      const res = await startRun.mutateAsync(value);
+      const res = await startRun.mutateAsync({
+        instruction: value,
+        demoScenario: selectedScenario?.demoScenario,
+      });
       toast.success("QA run started", { description: value });
       setOpen(false);
       setInstruction("");
+      setSelectedScenario(null);
       router.push(`/runs/${res.run_id}`);
     } catch {
       toast.error("Could not start the run");
@@ -45,7 +77,7 @@ export function NewRunButton() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setInstruction(""); setSelectedScenario(null); } }}>
       <DialogTrigger asChild>
         <Button size="sm" className="gap-1.5">
           <Plus className="size-4" />
@@ -59,34 +91,48 @@ export function NewRunButton() {
             Start a QA run
           </DialogTitle>
           <DialogDescription>
-            Describe what to verify in plain language — the agent plans, executes, and analyzes it.
+            Describe what to verify in plain language — or pick a demo scenario below.
           </DialogDescription>
         </DialogHeader>
+
+        {/* Demo scenario presets */}
+        <div className="grid grid-cols-3 gap-1.5">
+          {DEMO_SCENARIOS.map((s) => (
+            <button
+              key={s.demoScenario}
+              type="button"
+              onClick={() => selectScenario(s)}
+              className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                selectedScenario?.demoScenario === s.demoScenario
+                  ? "border-brand-400/60 bg-brand-400/10 text-foreground"
+                  : "border-white/10 bg-white/5 text-charcoal-400 hover:border-white/20 hover:bg-white/10 hover:text-foreground"
+              }`}
+            >
+              <div className="text-[11px] font-medium">{s.label}</div>
+              <div className="mt-0.5 text-[10px] opacity-60">{s.description}</div>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative">
+          <div className="absolute inset-x-0 -top-2 flex items-center">
+            <div className="flex-1 border-t border-white/10" />
+            <span className="px-2 text-[10px] text-charcoal-500">or type your own</span>
+            <div className="flex-1 border-t border-white/10" />
+          </div>
+        </div>
 
         <Textarea
           autoFocus
           rows={3}
           value={instruction}
-          onChange={(e) => setInstruction(e.target.value)}
+          onChange={(e) => { setInstruction(e.target.value); setSelectedScenario(null); }}
           placeholder="e.g. verify checkout handles an invalid credit card"
           className="resize-none"
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter") void submit();
           }}
         />
-
-        <div className="flex flex-wrap gap-1.5">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setInstruction(s)}
-              className="text-charcoal-400 hover:text-foreground rounded-full bg-white/5 px-2.5 py-1 text-[11px] transition-colors hover:bg-white/10"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
 
         <DialogFooter>
           <Button

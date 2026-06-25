@@ -20,6 +20,7 @@ load_dotenv()
 
 class Instruction(BaseModel):
     user_instruction: str
+    demo_scenario: str | None = None
 
 
 class ReviewDecision(BaseModel):
@@ -54,7 +55,7 @@ def health():
 
 @app.post("/run")
 async def run(instruction: Instruction):
-    run_id = start_run(instruction.user_instruction)
+    run_id = start_run(instruction.user_instruction, demo_scenario=instruction.demo_scenario)
     return {"run_id": run_id}
 
 

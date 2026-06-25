@@ -23,10 +23,10 @@ export interface ReviewDecisionBody {
 
 export const api = {
   health: () => request<HealthResponse>("/health"),
-  startRun: (userInstruction: string) =>
+  startRun: (userInstruction: string, demoScenario?: string) =>
     request<StartRunResponse>("/run", {
       method: "POST",
-      body: JSON.stringify({ user_instruction: userInstruction }),
+      body: JSON.stringify({ user_instruction: userInstruction, demo_scenario: demoScenario ?? null }),
     }),
   getRuns: () => request<RunSummary[]>("/runs"),
   getStats: () => request<DashboardStats>("/stats"),

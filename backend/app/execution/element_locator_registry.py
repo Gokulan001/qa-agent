@@ -16,6 +16,7 @@ ELEMENT_LOCATOR_REGISTRY = {
     "signup_error":        lambda page: page.get_by_text("already exists").first,
     "login_page":          lambda page: page.get_by_role("button", name="Sign in"),
     "tip_confirmed_text":  lambda page: page.get_by_text("Tip:").first,
+    "demo_failure_text":   lambda page: page.get_by_text("AI_QA_DEMO_TEXT").first,
 
 }
 

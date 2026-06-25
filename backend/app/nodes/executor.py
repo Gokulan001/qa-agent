@@ -16,6 +16,7 @@ from app.actions.flavorjet import (
     select_tip_action, place_order_action,
     view_order_history_action, view_order_detail_action,
     reorder_action, view_profile_action, update_profile_address_action,
+    arm_self_healing_demo,
     IDEMPOTENCY_STATE_CHECKS
 )
 from app.execution.observability import RuntimeEvidenceCollector, register_observability_listeners
@@ -53,7 +54,7 @@ ACTION_REGISTRY = {
   "view_order_detail": view_order_detail_action,
   "reorder": reorder_action,
   "view_profile": view_profile_action,
-  "update_profile_address": update_profile_address_action
+  "update_profile_address": update_profile_address_action,
 }
 
 # ---------------------------------------
@@ -64,6 +65,7 @@ async def initialize_browser_session():
   browser = await playwright.chromium.launch(headless=False)
   context = await browser.new_context()
   page = await browser.new_page()
+  page.set_default_timeout(10000)  # 10s — reduces recovery chain time from ~90s to ~30s
   print("\nBrowser Session Initialized\n")
   return {
     "playwright": playwright,
@@ -130,11 +132,14 @@ async def execute_action_step(page: Page, step: PlannedActionStep) -> tuple[Exec
     )
 
     if recovered:
+      # Store the initial error so the dashboard can show what triggered recovery
+      initial_error = str(execution_error).split("\n")[0][:200]
       return ExecutedActionResult(
         step_id=step.step_id,
         action_name=action_name,
         execution_status=ExecutionStatus.COMPLETED,
         execution_message="Action recovered successfully",
+        error_message=f"Initial failure: {initial_error}",
         started_at=started_at,
         completed_at=datetime.now(),
         retry_attempts=len(recovery_attempts),
@@ -162,16 +167,47 @@ async def execute_action_step(page: Page, step: PlannedActionStep) -> tuple[Exec
 # ---------------------------------------
 # Action Sequence Executor
 # ---------------------------------------
+
+async def _inject_demo_evidence(page: Page, demo_scenario: str | None) -> None:
+    if demo_scenario == "NETWORK_FAILURE":
+        async def _return_503(route):
+            await route.fulfill(
+                status=503,
+                content_type="application/json",
+                body='{"error": "Demo: menu service temporarily unavailable"}'
+            )
+        await page.route("**/menu", _return_503)
+        await page.evaluate("console.error('Demo: GET /menu returned 503 — menu service temporarily unavailable')")
+        print("[Demo] /menu route armed to return 503 + console error injected")
+
+    elif demo_scenario == "CHECKOUT_FAILURE":
+        async def _return_422(route):
+            await route.fulfill(
+                status=422,
+                content_type="application/json",
+                body='{"error": "Demo: payment validation failed — card declined"}'
+            )
+        await page.route("**/checkout**", _return_422)
+        await page.evaluate("console.error('Demo: POST /checkout returned 422 — payment validation failed')")
+        print("[Demo] /checkout route armed to return 422 + console error injected")
+
+
 async def execute_action_sequence(
     page: Page,
     planned_steps: list[PlannedActionStep],
     runtime_context: RuntimeExecutionContext,
-    flow_template_keys: list[str]
+    flow_template_keys: list[str],
+    demo_scenario: str | None = None,
 ) -> tuple[list[ExecutedActionResult], list[ScreenshotArtifact], list[StepVerificationResult]]:
 
     execution_results = []
     step_screenshots = []
     step_verification_results = []
+
+    await _inject_demo_evidence(page, demo_scenario)
+
+    if demo_scenario == "SELF_HEALING":
+        arm_self_healing_demo()
 
     print("\nStarting Planned Action Execution\n")
     for planned_step in planned_steps:
@@ -263,12 +299,15 @@ async def test_executor_node(state: QAAgentRuntimeState):
   register_observability_listeners(page=page, context=context, runtime_context=runtime_context, collector=evidence_collector)
 
   flow_template_keys = execution_plan.flow_template_keys
+  demo_scenario = state.get("demo_scenario")
+  print(f"[Demo] demo_scenario={demo_scenario!r}")
 
   execution_results, step_screenshots, step_verification_results = await execute_action_sequence(
     page=page,
     planned_steps=execution_plan.planned_steps,
     runtime_context=runtime_context,
-    flow_template_keys=flow_template_keys
+    flow_template_keys=flow_template_keys,
+    demo_scenario=demo_scenario,
   )
 
   print("\nCollected Console Events\n")
@@ -319,6 +358,9 @@ async def test_executor_node(state: QAAgentRuntimeState):
   }
   if is_rerun:
     result["rerun_attempt_count"] = (state.get("rerun_attempt_count", 0) or 0) + 1
+    # clear stale failure state from previous run so the dashboard shows a clean timeline
+    result["failure_analysis_report"] = None
+    result["qa_report"] = None
   return result
 
 

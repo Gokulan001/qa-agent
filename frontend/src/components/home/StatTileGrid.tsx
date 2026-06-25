@@ -16,13 +16,14 @@ export function StatTileGrid() {
     <QueryBoundary query={stats} skeleton={<StatTileGridSkeleton />}>
       {(s) => (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-          <StatTile index={0} label="Total runs" value={s.total_runs} icon={Activity} accent sub="all time" />
+          <StatTile index={0} label="Total runs" value={s.total_runs} icon={Activity} accent sub="all time" href="/runs" />
           <StatTile
             index={1}
             label="Pass rate"
             value={formatPercent(passRate(s))}
             icon={CheckCircle2}
             sub={`${s.passed} passed · ${s.failed} failed`}
+            href="/analytics"
           />
           <StatTile
             index={2}
@@ -30,6 +31,7 @@ export function StatTileGrid() {
             value={formatPercent(recoverySuccessRate(s))}
             icon={RefreshCw}
             sub={`${s.recovered} self-healed`}
+            href="/analytics"
           />
           <StatTile
             index={3}
@@ -39,7 +41,7 @@ export function StatTileGrid() {
             sub={s.pending_reviews > 0 ? "awaiting your review →" : "awaiting human"}
             href="/runs?status=NEEDS_REVIEW"
           />
-          <StatTile index={4} label="Open Jira" value={s.jira_tickets} icon={Ticket} sub="filed tickets" />
+          <StatTile index={4} label="Open Jira" value={s.jira_tickets} icon={Ticket} sub="filed tickets" href="https://gokuzilla.atlassian.net/jira/software/projects/KAN/boards/2" />
         </div>
       )}
     </QueryBoundary>

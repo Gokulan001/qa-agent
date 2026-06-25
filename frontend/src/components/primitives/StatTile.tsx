@@ -51,7 +51,7 @@ export function StatTile({
   return (
     <motion.div variants={statTileEnter} custom={index} initial="hidden" animate="visible">
       {href ? (
-        <Link href={href} className="block h-full">
+        <Link href={href} className="block h-full" target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noopener noreferrer" : undefined}>
           {card}
         </Link>
       ) : (
