@@ -1,8 +1,10 @@
+import asyncio, json
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
@@ -13,6 +15,7 @@ from app.persistence.database import init_db
 from app.persistence.run_repository import get_run, list_runs, count_by_status
 from app.persistence.mappers import record_to_summary, record_to_detail
 from app.service import resume_run, start_run
+from app.streaming.event_bus import get_channel
 
 
 load_dotenv()
@@ -118,3 +121,31 @@ def get_artifact(run_id: str, artifact_id: str):
             return FileResponse(shot["file_path"])
 
     raise HTTPException(status_code=404, detail="Artifact not found")
+
+
+@app.get("/runs/{run_id}/stream")
+async def stream_run(run_id: str):
+    channel = get_channel(run_id)
+    if channel is None:
+        raise HTTPException(status_code=404, detail="No active stream for this run")
+    
+    async def event_generator():
+        print(f"[SSE] Client connected to stream for run {run_id}")
+
+        while True:
+            event = await channel.get()
+            payload = json.dumps(event)
+            print(f"[SSE] Sending to client: {payload}")
+            yield f"data: {payload}\n\n"
+            if event.get("type") == "done":
+                print(f"[SSE] Done sentinel sent — closing stream for run {run_id}")
+                break
+    
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no"
+        }
+    )

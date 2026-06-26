@@ -35,3 +35,5 @@ backend/screenshots/
 # task/notes files — local only
 backend/tasks/*.md
 frontend/README.md
+
+backend/test-agent.py

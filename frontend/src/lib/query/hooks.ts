@@ -39,7 +39,6 @@ export function useRunDetail(id: string) {
     enabled: Boolean(id),
     refetchInterval: (query) => {
       const status = query.state.data?.summary.execution_status;
-      // Poll while RUNNING, and while PAUSED so a backend resume is caught promptly.
       return status === "RUNNING" || status === "PAUSED" ? 4_000 : false;
     },
   });
@@ -82,7 +81,6 @@ export function useSubmitDecision(runId: string) {
     mutationFn: (body: ReviewDecisionBody) => api.submitDecision(runId, body),
     retry: 0,
     onSuccess: () => {
-      // The run resumes in the background: refresh detail, list and stats.
       qc.invalidateQueries({ queryKey: qk.run(runId) });
       qc.invalidateQueries({ queryKey: qk.runs() });
       qc.invalidateQueries({ queryKey: qk.stats() });

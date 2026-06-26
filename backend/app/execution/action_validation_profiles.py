@@ -77,7 +77,7 @@ ACTION_VALIDATION_PROFILES = {
 
     "cart_quantity_updated": {
         "assertions": [
-            {"assertion_key": "cart_quantity_match", "assertion_type": AssertionType.ELEMENT_TEXT_CONTAINS, "locator_key": "cart_quantity_span", "parameter_keys": ["item_name", "quantity"]},
+            {"assertion_key": "cart_quantity_match", "assertion_type": AssertionType.ELEMENT_TEXT_CONTAINS, "locator_key": "cart_quantity_span", "parameter_keys": ["quantity", "item_name"]},
         ]
     },
 

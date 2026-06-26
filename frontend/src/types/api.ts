@@ -126,6 +126,7 @@ export interface FailureAnalysisReport {
   failure_category: FailureCategory;
   failed_step_id: string | null;
   recommended_next_action: string;
+  reasoning: string | null;
 }
 
 export interface StructuredQAReport {

@@ -4,14 +4,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 
 import { GlassCard } from "@/components/primitives/GlassCard";
+import { LiveStatusBar } from "@/components/runs/LiveStatusBar";
+import type { RunStreamState } from "@/lib/query/useRunStream";
 import type { RunDetail } from "@/types/api";
 
-/**
- * Shown on the Run Detail page while a run is in flight. The backend only
- * persists the full result at the end, so mid-run there is little to render —
- * this gives the reviewer a clear "working…" state instead of an empty body.
- */
-export function RunningState({ detail }: { detail: RunDetail }) {
+export function RunningState({ detail, stream }: { detail: RunDetail; stream: RunStreamState }) {
   const show = detail.summary.execution_status === "RUNNING";
   const plannedSteps = detail.execution_plan?.planned_steps.length ?? 0;
   const doneSteps = detail.step_results.length;
@@ -56,6 +53,8 @@ export function RunningState({ detail }: { detail: RunDetail }) {
                   {doneSteps} / {plannedSteps} steps executed
                 </div>
               ) : null}
+
+              <LiveStatusBar stream={stream} />
             </div>
           </GlassCard>
         </motion.div>

@@ -28,6 +28,8 @@ from app.execution.action_validation_profiles import resolve_validation_profile
 from app.execution.assertion_engine import evaluate_assertion
 from app.execution.recovery import classify_failure, execute_recovery_chain
 
+from app.streaming.event_bus import publish
+
 
 # ---------------------------------------
 # Action Registry
@@ -77,7 +79,7 @@ async def initialize_browser_session():
 # ---------------------------------------
 # Single Step Executor
 # ---------------------------------------
-async def execute_action_step(page: Page, step: PlannedActionStep) -> tuple[ExecutedActionResult, ScreenshotArtifact | None]:
+async def execute_action_step(page: Page, step: PlannedActionStep, run_id: str | None = None) -> tuple[ExecutedActionResult, ScreenshotArtifact | None]:
   started_at = datetime.now()
   action_name = step.action_name
   action_function = ACTION_REGISTRY[action_name]
@@ -129,6 +131,7 @@ async def execute_action_step(page: Page, step: PlannedActionStep) -> tuple[Exec
       parameters=step.parameters,
       failure_type=failure_type,
       attempt_offset=1,
+      run_id=run_id,
     )
 
     if recovered:
@@ -198,6 +201,7 @@ async def execute_action_sequence(
     runtime_context: RuntimeExecutionContext,
     flow_template_keys: list[str],
     demo_scenario: str | None = None,
+    run_id: str | None = None
 ) -> tuple[list[ExecutedActionResult], list[ScreenshotArtifact], list[StepVerificationResult]]:
 
     execution_results = []
@@ -215,9 +219,24 @@ async def execute_action_sequence(
         runtime_context.current_action_name = planned_step.action_name
         started_at = datetime.now()
 
-        step_result, screenshot = await execute_action_step(page=page, step=planned_step)
+        publish(run_id, {
+            "type": "step_started",
+            "step": planned_step.step_id,
+            "action": planned_step.action_name,
+            "total": len(planned_steps),
+        })
+
+        step_result, screenshot = await execute_action_step(page=page, step=planned_step, run_id=run_id)
         runtime_context.current_url = page.url
         execution_results.append(step_result)
+
+        publish(run_id, {
+            "type": "step_finished",
+            "step": planned_step.step_id,
+            "action": planned_step.action_name,
+            "status": step_result.execution_status.value,
+        })
+
         if screenshot:
             step_screenshots.append(screenshot)
 
@@ -287,6 +306,11 @@ async def finalize_browser_session(browser, context, playwright):
 # ---------------------------------------
 async def test_executor_node(state: QAAgentRuntimeState):
   execution_plan = state["active_execution_plan"]
+
+  run_id = state["run_id"]
+  total_steps = len(execution_plan.planned_steps)
+  publish(run_id, {"type": "node_started", "node": "executor", "total_steps": total_steps})
+
   browser_session = await initialize_browser_session()
 
   playwright = browser_session["playwright"]
@@ -308,6 +332,7 @@ async def test_executor_node(state: QAAgentRuntimeState):
     runtime_context=runtime_context,
     flow_template_keys=flow_template_keys,
     demo_scenario=demo_scenario,
+    run_id=run_id
   )
 
   print("\nCollected Console Events\n")
@@ -341,6 +366,8 @@ async def test_executor_node(state: QAAgentRuntimeState):
   }
   print(json.dumps(output, indent=2))
 
+  publish(run_id, {"type": "node_finished", "node": "executor"})
+
   # All page work (actions + inline assertions + evidence) is done by here.
   # Close the browser now - a rerun opens a fresh one, so nothing downstream needs it.
   await finalize_browser_session(browser=browser, context=context, playwright=playwright)
@@ -362,13 +389,3 @@ async def test_executor_node(state: QAAgentRuntimeState):
     result["failure_analysis_report"] = None
     result["qa_report"] = None
   return result
-
-
-def resolve_action_parameters():
-  pass
-
-def capture_execution_artifacts():
-  pass
-
-def handle_execution_recovery():
-  pass

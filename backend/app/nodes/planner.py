@@ -1,6 +1,7 @@
 from datetime import datetime
 import json
 
+from app.streaming.event_bus import publish
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.llm import llm
@@ -384,12 +385,16 @@ def generate_structured_execution_plan(planner_prompt: str):
 # Node 1: Planner Node
 # ---------------------------------------
 def test_planner_node(state: QAAgentRuntimeState):
+    run_id = state["run_id"]
+    publish(run_id, {"type": "node_started", "node": "planner"})
     user_instruction = state["user_instruction"]
 
     decision = state.get("human_review_decision")
     is_replan = decision is not None and decision.review_action == HumanReviewAction.REPLAN_AND_RERUN
 
-    # On replan, feed the previous failure into the planner so it doesn't repeat it.
+    if decision is not None and decision.reviewer_comments:
+        user_instruction = f"{user_instruction}\n\nReviewer notes: {decision.reviewer_comments}"
+
     failure_context = None
     if is_replan:
         previous_plan = state.get("active_execution_plan")
@@ -412,6 +417,15 @@ def test_planner_node(state: QAAgentRuntimeState):
         failure_context=failure_context,
     )
 
+    # --- LLM THINKING STREAM (commented out — Anthropic API does not support
+    #     thinking + forced tool_choice together; revisit when API supports it) ---
+    # from app.streaming.llm_streamer import stream_and_invoke
+    # execution_plan, _ = await stream_and_invoke(
+    #     run_id=run_id,
+    #     node_name="planner",
+    #     messages=[SystemMessage(content=PLANNER_SYSTEM_PROMPT), HumanMessage(content=planner_prompt)],
+    #     schema_class=TestExecutionPlan,
+    # )
     execution_plan = generate_structured_execution_plan(planner_prompt=planner_prompt)
 
     resolved_assertions = resolve_flow_assertions(
@@ -430,6 +444,6 @@ def test_planner_node(state: QAAgentRuntimeState):
     }
     if is_replan:
         result["replan_attempt_count"] = (state.get("replan_attempt_count", 0) or 0) + 1
+
+    publish(run_id, {"type": "node_finished", "node": "planner"})
     return result
-
-

@@ -4,6 +4,7 @@ from playwright.async_api import Page, TimeoutError as PlaywrightTimeoutError
 
 from app.models.enums import FailureType, RecoveryStrategy
 from app.models.schemas import RecoveryAttempt
+from app.streaming.event_bus import publish
 
 
 FAILURE_RECOVERY_CHAINS: dict[FailureType, list[RecoveryStrategy]] = {
@@ -60,16 +61,27 @@ async def execute_recovery_chain(
         action_fn,
         parameters: list,
         failure_type: FailureType,
-        attempt_offset: int = 1
+        attempt_offset: int = 1,
+        run_id: str | None = None,
 ) -> tuple[bool, list[RecoveryAttempt]]:
     strategies = FAILURE_RECOVERY_CHAINS.get(failure_type, [RecoveryStrategy.RELOAD_AND_RETRY])
     recovery_attempts = []
 
     for i, strategy in enumerate(strategies):
         started = datetime.now()
+        attempt_num = attempt_offset + i
+
+        if run_id:
+            publish(run_id, {
+                "type": "recovery_attempt",
+                "attempt": attempt_num,
+                "total": len(strategies),
+                "strategy": strategy.value,
+                "failure_type": failure_type.value,
+            })
 
         try:
-            print(f"\n[Recovery] Attempt {attempt_offset + i} - strategy: {strategy.value}")
+            print(f"\n[Recovery] Attempt {attempt_num} - strategy: {strategy.value}")
             await _apply_strategy(page, strategy)
             await action_fn(page=page, parameters=parameters)
             duration_ms = int((datetime.now() - started).total_seconds() * 1000)
