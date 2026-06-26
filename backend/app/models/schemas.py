@@ -145,6 +145,7 @@ class FailureAnalysisReport(BaseModel):
   failure_category: FailureCategory
   failed_step_id: str | None = None
   recommended_next_action: str
+  reasoning: str | None = None  # extended thinking captured during analysis
 
 # QA Report Schemas
 class StructuredQAReport(BaseModel):

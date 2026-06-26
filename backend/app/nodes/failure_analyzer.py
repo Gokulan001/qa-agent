@@ -1,6 +1,7 @@
 from datetime import datetime
 import json
 
+from app.streaming.event_bus import publish
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.llm import llm
@@ -97,46 +98,60 @@ def generate_failure_summary(failure_analysis_report: FailureAnalysisReport):
   """
 
 def failure_analysis_node(state: QAAgentRuntimeState):
-  execution_plan = state["active_execution_plan"]
-  validation_result = state["validation_result"]
-  executed_action_results = state["executed_action_results"]
-  evidence_bundle = state.get("execution_evidence_bundle")
+    run_id = state["run_id"]
+    publish(run_id, {"type": "node_started", "node": "failure_analyzer"})
 
-  print(f"\nStarting Failure Analysis\n")
+    execution_plan = state["active_execution_plan"]
+    validation_result = state["validation_result"]
+    executed_action_results = state["executed_action_results"]
+    evidence_bundle = state.get("execution_evidence_bundle")
 
-  failure_analysis_prompt = build_failure_analysis_prompt(
-    execution_plan=execution_plan,
-    validation_result=validation_result,
-    executed_action_results=executed_action_results,
-    evidence_bundle=evidence_bundle
-  )
+    print(f"\nStarting Failure Analysis\n")
 
-  generated_analysis = generate_root_cause_analysis(failure_analysis_prompt)
+    failure_analysis_prompt = build_failure_analysis_prompt(
+        execution_plan=execution_plan,
+        validation_result=validation_result,
+        executed_action_results=executed_action_results,
+        evidence_bundle=evidence_bundle
+    )
 
-  severity_level = determine_failure_severity(validation_result=validation_result)
+    # --- LLM THINKING STREAM (commented out — Anthropic API does not support
+    #     thinking + forced tool_choice together; revisit when API supports it) ---
+    # from app.streaming.llm_streamer import stream_and_invoke
+    # generated_analysis, reasoning = await stream_and_invoke(
+    #     run_id=run_id,
+    #     node_name="failure_analyzer",
+    #     messages=[SystemMessage(content=FAILURE_ANALYSIS_SYSTEM_PROMPT), HumanMessage(content=failure_analysis_prompt)],
+    #     schema_class=FailureAnalysisReport,
+    # )
+    generated_analysis = generate_root_cause_analysis(failure_analysis_prompt)
+    reasoning = None
 
-  failure_summary = generate_failure_summary(failure_analysis_report=generated_analysis)
+    severity_level = determine_failure_severity(validation_result=validation_result)
+    failure_summary = generate_failure_summary(failure_analysis_report=generated_analysis)
 
-  failure_analysis_report = FailureAnalysisReport(
-    analysis_id=generated_analysis.analysis_id,
-    root_cause_summary=generated_analysis.root_cause_summary,
-    technical_explanation=generated_analysis.technical_explanation,
-    business_impact=generated_analysis.business_impact,
-    probable_failure_reason=generated_analysis.probable_failure_reason,
-    severity_level=severity_level,
-    failure_category=generated_analysis.failure_category,
-    failed_step_id=generated_analysis.failed_step_id,
-    recommended_next_action=generated_analysis.recommended_next_action,
-    generated_at=datetime.now()
-  )
+    failure_analysis_report = FailureAnalysisReport(
+        analysis_id=generated_analysis.analysis_id,
+        root_cause_summary=generated_analysis.root_cause_summary,
+        technical_explanation=generated_analysis.technical_explanation,
+        business_impact=generated_analysis.business_impact,
+        probable_failure_reason=generated_analysis.probable_failure_reason,
+        severity_level=severity_level,
+        failure_category=generated_analysis.failure_category,
+        failed_step_id=generated_analysis.failed_step_id,
+        recommended_next_action=generated_analysis.recommended_next_action,
+        generated_at=datetime.now(),
+        reasoning=reasoning,
+    )
 
-  output = {
-    "failure_analysis_report": failure_analysis_report.model_dump(mode="json"),
-    "failure_summary": failure_summary
-  }
-  print(f"failure analysis node output: {json.dumps(output, indent=2)}")
+    output = {
+        "failure_analysis_report": failure_analysis_report.model_dump(mode="json"),
+        "failure_summary": failure_summary
+    }
+    print(f"failure analysis node output: {json.dumps(output, indent=2)}")
 
-  return {
-    "failure_analysis_report": failure_analysis_report,
-    "updated_at": datetime.now()
-  }
+    publish(run_id, {"type": "node_finished", "node": "failure_analyzer"})
+    return {
+        "failure_analysis_report": failure_analysis_report,
+        "updated_at": datetime.now()
+    }

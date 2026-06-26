@@ -249,7 +249,10 @@ export function ReviewBanner({ detail }: { detail: RunDetail }) {
         >
           <GlassCard strong className="ring-violet-500/30 relative overflow-hidden p-5 ring-1 ring-inset">
             <div className="from-violet-500/60 to-brand-500/60 absolute inset-x-0 top-0 h-px bg-gradient-to-r" />
-            <Content detail={detail} />
+            <Content
+              key={detail.step_results[detail.step_results.length - 1]?.completed_at ?? "empty"}
+              detail={detail}
+            />
           </GlassCard>
         </motion.div>
       ) : null}

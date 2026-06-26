@@ -19,6 +19,7 @@ import { RunTimeline } from "@/components/timeline/RunTimeline";
 import { ViewToggle, type ViewMode } from "@/components/timeline/ViewToggle";
 import { XRayView } from "@/components/timeline/XRayView";
 import { useRunDetail } from "@/lib/query/hooks";
+import { useRunStream } from "@/lib/query/useRunStream";
 import type { RunDetail } from "@/types/api";
 
 function isTyping(e: KeyboardEvent): boolean {
@@ -30,9 +31,9 @@ function RunDetailBody({ detail }: { detail: RunDetail }) {
   const [view, setView] = useState<ViewMode>("timeline");
   const s = detail.summary;
   const running = s.execution_status === "RUNNING";
-  // While running, the backend hasn't persisted step detail yet — only show the
-  // timeline once there's something to render, otherwise the loader stands alone.
-  const showTimeline = !running || detail.step_results.length > 0;
+  const stream = useRunStream(s.run_id, running);
+  // Hide timeline while running — old step_results from a previous run would show otherwise.
+  const showTimeline = !running;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -91,7 +92,7 @@ function RunDetailBody({ detail }: { detail: RunDetail }) {
 
       <ReviewBanner detail={detail} />
       <SuccessSummary detail={detail} />
-      <RunningState detail={detail} />
+      <RunningState detail={detail} stream={stream} />
 
       {showTimeline ? (
         <>

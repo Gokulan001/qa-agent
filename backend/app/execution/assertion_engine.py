@@ -2,7 +2,7 @@ from playwright.async_api import Page, expect
 
 from app.models.enums import AssertionType
 from app.models.schemas import AssertionSpec, ValidationFailure
-from app.execution.element_locator_registry import ELEMENT_LOCATOR_REGISTRY, DYNAMIC_LOCATOR_REGISTRY
+from app.execution.element_locator_registry import ELEMENT_LOCATOR_REGISTRY, DYNAMIC_LOCATOR_REGISTRY, LOCATOR_DESCRIPTIONS
 
 
 def resolve_params(spec: AssertionSpec, step_parameters: list) -> dict:
@@ -54,9 +54,13 @@ async def evaluate_assertion(
         return {"passed": True, "actual_value": None, "failure_reason": None}
 
     except Exception as e:
-        # Playwright dumps the full accessibility tree in the error — strip it, keep first line only
-        raw = str(e)
-        first_line = raw.split("\n")[0].split("Call log:")[0].strip()
-        reason = first_line[:200] if first_line else raw[:200]
+        # Build a user-readable message: what the UI was expected to show, not a Playwright internal
+        description = LOCATOR_DESCRIPTIONS.get(spec.locator_key) if spec.locator_key else None
+        if description:
+            reason = f"Expected to see: '{description}' — but it was not found on the page"
+        else:
+            raw = str(e)
+            first_line = raw.split("\n")[0].split("Call log:")[0].strip()
+            reason = first_line[:200] if first_line else raw[:200]
         print(f"[Assertion FAIL] {spec.assertion_key} — {reason}")
         return {"passed": False, "actual_value": None, "failure_reason": reason}

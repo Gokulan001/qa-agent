@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeft, FileWarning, Lightbulb, ListOrdered, ShieldAlert } from "lucide-react";
+import { ArrowLeft, BrainCircuit, ChevronDown, FileWarning, Lightbulb, ListOrdered, ShieldAlert } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 
 import { QueryBoundary } from "@/components/feedback/QueryBoundary";
@@ -40,6 +41,40 @@ function Section({
         {title}
       </div>
       {children}
+    </GlassCard>
+  );
+}
+
+function ReasoningCard({ reasoning }: { reasoning: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <GlassCard className="overflow-hidden">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between px-5 py-4 text-left"
+      >
+        <div className="flex items-center gap-2">
+          <BrainCircuit className="size-3.5 text-amber-400" />
+          <span className="text-charcoal-400 text-xs font-medium uppercase tracking-wider">
+            AI Reasoning
+          </span>
+          <span className="text-charcoal-600 font-mono text-[10px]">
+            — captured during analysis
+          </span>
+        </div>
+        <ChevronDown
+          className={`text-charcoal-600 size-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open ? (
+        <div className="border-t border-white/5 px-5 pb-5 pt-4">
+          <p className="text-amber-300/70 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+            {reasoning}
+          </p>
+        </div>
+      ) : null}
     </GlassCard>
   );
 }
@@ -145,6 +180,8 @@ function Report({ detail }: { detail: RunDetail }) {
           </GlassCard>
         </div>
       </div>
+
+      {fa.reasoning ? <ReasoningCard reasoning={fa.reasoning} /> : null}
 
       {qr ? (
         <Section icon={ListOrdered} title="Reproduction & report">

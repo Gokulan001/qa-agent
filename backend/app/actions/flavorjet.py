@@ -1,5 +1,6 @@
 import asyncio
 import os
+import time
 import re
 from datetime import datetime
 from playwright.async_api import Page, expect
@@ -199,6 +200,7 @@ async def signup_action(page: Page, parameters: list[ActionParameter]):
     await page.get_by_role("heading", name="New here?").locator("..").get_by_role("button", name="Sign up").click()
     # wait for signup form to animate open — Email placeholder is unique to the signup form
     await _wait_stable(page, selector="[placeholder='Email']", state="visible", timeout=6000)
+    time.sleep(4)  # wait for slide animation to fully settle
 
     if account_type == "valid":
         ts = datetime.now().strftime("%H%M%S")
@@ -208,9 +210,12 @@ async def signup_action(page: Page, parameters: list[ActionParameter]):
         avatar_path = _ensure_test_avatar()
         await page.get_by_label("Upload Profile Picture").set_input_files(avatar_path)
     else:
-        await page.get_by_placeholder("Username").last.fill("x")
-        await page.get_by_placeholder("Email").fill("notanemail@gmail.com")
-        await page.get_by_placeholder("Password").last.fill("short")
+        await page.get_by_placeholder("Username").last.fill("test21")
+        await page.get_by_placeholder("Email").fill("test21@gmail.com")
+        await page.get_by_placeholder("Password").last.fill("12345678")
+        avatar_path = _ensure_test_avatar()
+        await page.get_by_label("Upload Profile Picture").set_input_files(avatar_path)
+
 
     print(f"\nSubmitting signup with {account_type} data")
     await page.get_by_role("heading", name="Sign up").locator("..").get_by_role("button", name="Sign up").last.click()
@@ -360,8 +365,9 @@ async def remove_cart_item_action(page: Page, parameters: list[ActionParameter])
 
     print(f"\nRemoving {item_name} from cart")
     await page.goto(f"{BASE_URL}/cart")
-    card = page.locator("div.rounded-2xl.border.overflow-hidden").filter(has=page.get_by_text(item_name, exact=False))
-    await card.locator("button[class*='text-red']").click()
+    card = page.locator("div.rounded-2xl").filter(has=page.locator("h3", has_text=item_name))
+    # trash button is always the last button in the top header row of the card
+    await card.locator("div.flex.items-start.justify-between").locator("button").last.click()
     # wait for the card to be removed from the DOM
     await card.wait_for(state="detached", timeout=8000)
 

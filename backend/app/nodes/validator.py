@@ -9,6 +9,7 @@ from app.models.schemas import (
     QAAgentRuntimeState, TestValidationResult,
     ValidationAssertion, ValidationFailure,
 )
+from app.streaming.event_bus import publish
 
 
 def pretty_print_playwright_error(validation_error: Exception):
@@ -179,6 +180,7 @@ def evaluate_execution_assertions(page: Page, validation_assertions: list[Valida
 # Validator Node
 # ---------------------------------------
 def execution_validator_node(state: QAAgentRuntimeState):
+  publish(state["run_id"], {"type": "node_started", "node": "validator"})
   step_results = state.get("step_verification_results") or []
 
   passed_assertions = []
@@ -207,6 +209,7 @@ def execution_validator_node(state: QAAgentRuntimeState):
   print(f"Passed: {passed_assertions}")
   print(f"Failed: {[f.assertion_id for f in failed_assertions]}")
 
+  publish(state["run_id"], {"type": "node_finished", "node": "validator"})
   return {
     "validation_result": validation_result,
     "current_execution_status": overall_status,
