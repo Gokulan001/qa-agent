@@ -36,4 +36,6 @@ backend/screenshots/
 backend/tasks/*.md
 frontend/README.md
 
+interview-notes.md
+
 backend/test-agent.py
