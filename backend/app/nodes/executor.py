@@ -307,6 +307,10 @@ async def finalize_browser_session(browser, context, playwright):
 async def test_executor_node(state: QAAgentRuntimeState):
   execution_plan = state["active_execution_plan"]
 
+  # An empty plan (e.g. the instruction asked for an unsupported feature) would otherwise run no steps and end as a green PASSED run.
+  if not execution_plan.planned_steps:
+    raise ValueError("Planner returned an empty plan: the instruction may ask for an unsupported action or value. Nothing was executed.")
+
   run_id = state["run_id"]
   total_steps = len(execution_plan.planned_steps)
   publish(run_id, {"type": "node_started", "node": "executor", "total_steps": total_steps})

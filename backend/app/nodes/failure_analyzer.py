@@ -24,6 +24,14 @@ Your responsibilities:
 - avoid hallucinations
 - only use the provided execution context
 
+failure_category meanings (pick the one that best fits the evidence):
+- NETWORK_FAILURE: an API call returned an error status or got no response
+- EXECUTION_FAILURE: a browser action itself crashed or timed out
+- ASSERTION_FAILURE: the page loaded but its content did not match what was expected
+- UI_RENDER_FAILURE: an element is missing or not displayed correctly
+- ENVIRONMENT_FAILURE: the app or its infrastructure is unavailable
+- TEST_DATA_FAILURE: the test input or data was invalid
+
 Do not invent missing evidence.
 Return concise and accurate analysis.
 """
