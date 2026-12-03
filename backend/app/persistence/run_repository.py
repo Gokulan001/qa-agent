@@ -54,14 +54,19 @@ def finalize_run(
     session.commit()
 
 
-def mark_pending(run_id: str, detail_json: dict) -> None:
-  """Called by human_review_node before interrupt — run pauses, awaiting a decision."""
+def mark_pending(run_id: str, detail_json: dict, recovery_count: int = 0) -> None:
+  """Called by human_review_node before interrupt — run pauses, awaiting a decision.
+
+  finalize_run is skipped while paused, so the recovery count must be stored here;
+  otherwise the review panel reads the initial 0 while the timeline shows real attempts.
+  """
   with SessionLocal() as session:
     record = session.scalar(select(RunRecord).where(RunRecord.run_id == run_id))
     if record is None:
       return
     record.execution_status = RunExecutionStatus.PAUSED.value
     record.review_status = RunReviewStatus.PENDING.value
+    record.recovery_count = recovery_count
     record.detail_json = detail_json
     failure = detail_json.get("failure_analysis")
     if failure:
