@@ -12,3 +12,4 @@ sqlalchemy
 langgraph-checkpoint-sqlite
 aiosqlite
 httpx
+pytest

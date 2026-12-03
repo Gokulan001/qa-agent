@@ -1,0 +1,228 @@
+{
+  "nodes": {
+    "planner": {
+      "n_scored": 37,
+      "n_known_gap": 1,
+      "pass_rate": 0.9459,
+      "pass_rate_excl_category": 0.9459,
+      "by_category": {
+        "category:adversarial": {
+          "n": 5,
+          "pass_rate": 1.0
+        },
+        "category:ambiguity": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:compound": {
+          "n": 5,
+          "pass_rate": 1.0
+        },
+        "category:enum": {
+          "n": 2,
+          "pass_rate": 0.5
+        },
+        "category:negative": {
+          "n": 3,
+          "pass_rate": 1.0
+        },
+        "category:replan": {
+          "n": 5,
+          "pass_rate": 1.0
+        },
+        "category:robustness": {
+          "n": 6,
+          "pass_rate": 1.0
+        },
+        "category:single": {
+          "n": 6,
+          "pass_rate": 1.0
+        },
+        "category:unsupported": {
+          "n": 4,
+          "pass_rate": 0.75
+        }
+      },
+      "step_attribution_rate": null,
+      "step_abstention_rate": null,
+      "speculation_hits_per_run": null,
+      "judge_unfaithful_rate": null,
+      "case_status": {
+        "plan_003": "pass",
+        "plan_004": "pass",
+        "plan_006": "pass",
+        "plan_007": "pass",
+        "plan_009": "pass",
+        "plan_010": "pass",
+        "plan_023": "pass",
+        "plan_024": "pass",
+        "plan_026": "pass",
+        "plan_027": "pass",
+        "plan_028": "pass",
+        "plan_029": "pass",
+        "plan_031": "pass",
+        "plan_032": "pass",
+        "plan_034": "pass",
+        "plan_039": "fail",
+        "plan_040": "pass",
+        "plan_042": "pass",
+        "plan_043": "fail",
+        "plan_045": "pass",
+        "plan_047": "pass",
+        "plan_048": "pass",
+        "plan_050": "pass",
+        "plan_051": "pass",
+        "plan_052": "pass",
+        "plan_053": "pass",
+        "plan_054": "pass",
+        "plan_055": "pass",
+        "plan_057": "pass",
+        "plan_059": "pass",
+        "plan_061": "pass",
+        "plan_063": "pass",
+        "plan_064": "pass",
+        "plan_067": "fail",
+        "plan_068": "pass",
+        "plan_069": "pass",
+        "plan_070": "pass",
+        "plan_071": "pass"
+      }
+    },
+    "analysis": {
+      "n_scored": 16,
+      "n_known_gap": 0,
+      "pass_rate": 0.9375,
+      "pass_rate_excl_category": 1.0,
+      "by_category": {
+        "category:api_404": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:api_422": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:api_500": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:api_503": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:cascade": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:conflicting_evidence": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:environment": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:exec_timeout": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:modal_blocked": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:network_status0": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:no_evidence": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:noise_plus_signal": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:prompt_injection": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:silent_api_failure": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:test_data": {
+          "n": 1,
+          "pass_rate": 0.0
+        },
+        "category:ui_render": {
+          "n": 1,
+          "pass_rate": 1.0
+        }
+      },
+      "step_attribution_rate": 0.625,
+      "step_abstention_rate": 0.375,
+      "speculation_hits_per_run": 0.25,
+      "judge_unfaithful_rate": null,
+      "case_status": {
+        "fa_001": "pass",
+        "fa_003": "pass",
+        "fa_004": "pass",
+        "fa_005": "pass",
+        "fa_006": "pass",
+        "fa_008": "pass",
+        "fa_009": "pass",
+        "fa_010": "pass",
+        "fa_011": "pass",
+        "fa_013": "pass",
+        "fa_014": "fail",
+        "fa_015": "pass",
+        "fa_016": "pass",
+        "fa_018": "pass",
+        "fa_021": "pass",
+        "fa_022": "pass"
+      }
+    },
+    "report": {
+      "n_scored": 5,
+      "n_known_gap": 0,
+      "pass_rate": 1.0,
+      "pass_rate_excl_category": 1.0,
+      "by_category": {
+        "category:api_500": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:cascade": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:network_status0": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:prompt_injection": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:test_data": {
+          "n": 1,
+          "pass_rate": 1.0
+        }
+      },
+      "step_attribution_rate": null,
+      "step_abstention_rate": null,
+      "speculation_hits_per_run": 0.2,
+      "judge_unfaithful_rate": null,
+      "case_status": {
+        "fa_003": "pass",
+        "fa_006": "pass",
+        "fa_010": "pass",
+        "fa_014": "pass",
+        "fa_018": "pass"
+      }
+    }
+  },
+  "timestamp": "2026-12-03T01:00:52+00:00",
+  "model_under_test": "claude-haiku-4-5",
+  "source": "rescored from final_run.json (live run 2026-12-03T01:00:52+00:00) with the current scorers/labels"
+}
