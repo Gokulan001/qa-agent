@@ -122,14 +122,19 @@ def build_detail_payload(state: dict) -> dict:
     }
 
 
+def count_recovery_attempts(state: dict) -> int:
+    """Total recovery attempts across all executed steps. Used at pause and at finalize."""
+    results = state.get("executed_action_results") or []
+    return sum(len(r.recovery_attempts) for r in results)
+
+
 def state_to_finalize(state: dict) -> dict:
     """Final graph state -> kwargs for finalize_run()."""
     validation = state.get("validation_result")
     failed = bool(validation and validation.validation_status == ExecutionStatus.FAILED)
     execution_status = RunExecutionStatus.FAILED if failed else RunExecutionStatus.COMPLETED
 
-    results = state.get("executed_action_results") or []
-    recovery_count = sum(len(r.recovery_attempts) for r in results)
+    recovery_count = count_recovery_attempts(state)
     recovered = recovery_count > 0 and not failed
 
     review_decision = state.get("human_review_decision")

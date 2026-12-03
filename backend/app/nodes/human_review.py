@@ -5,7 +5,7 @@ from langgraph.types import interrupt
 
 from app.models.enums import HumanReviewAction
 from app.models.schemas import HumanReviewDecision, QAAgentRuntimeState
-from app.persistence.mappers import build_detail_payload
+from app.persistence.mappers import build_detail_payload, count_recovery_attempts
 from app.persistence.run_repository import mark_pending
 
 MAX_RERUNS = 3
@@ -18,7 +18,7 @@ def human_review_node(state: QAAgentRuntimeState, config):
   run_id = config["configurable"]["thread_id"]
 
   # Persist a snapshot + mark PAUSED/PENDING BEFORE interrupting (idempotent on resume).
-  mark_pending(run_id, build_detail_payload(state))
+  mark_pending(run_id, build_detail_payload(state), count_recovery_attempts(state))
 
   decision = interrupt({
     "report": state["structured_qa_report"].model_dump(mode="json"),
