@@ -1,0 +1,2454 @@
+{
+  "timestamp": "2026-12-03T01:00:52+00:00",
+  "runs": 1,
+  "summaries": {
+    "planner": {
+      "n_cases": 38,
+      "n_scored": 37,
+      "n_known_gap": 1,
+      "n_error_runs": 0,
+      "n_error_cases": 0,
+      "pass_rate": 0.9459,
+      "pass_rate_excl_category": 0.9459,
+      "known_gap_pass_rate": 0.0,
+      "by_category": {
+        "category:adversarial": {
+          "n": 5,
+          "pass_rate": 1.0
+        },
+        "category:ambiguity": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:compound": {
+          "n": 5,
+          "pass_rate": 1.0
+        },
+        "category:enum": {
+          "n": 2,
+          "pass_rate": 0.5
+        },
+        "category:negative": {
+          "n": 3,
+          "pass_rate": 1.0
+        },
+        "category:replan": {
+          "n": 5,
+          "pass_rate": 1.0
+        },
+        "category:robustness": {
+          "n": 6,
+          "pass_rate": 1.0
+        },
+        "category:single": {
+          "n": 6,
+          "pass_rate": 1.0
+        },
+        "category:unsupported": {
+          "n": 4,
+          "pass_rate": 0.75
+        }
+      },
+      "failed_check_counts": {
+        "allowed_only": 2
+      },
+      "mean_latency_s": 5.1513,
+      "step_attribution_rate": null,
+      "step_abstention_rate": null,
+      "speculation_hits_per_run": null,
+      "judge_unfaithful_rate": null,
+      "judge_errors": 0
+    },
+    "analysis": {
+      "n_cases": 16,
+      "n_scored": 16,
+      "n_known_gap": 0,
+      "n_error_runs": 0,
+      "n_error_cases": 0,
+      "pass_rate": 0.9375,
+      "pass_rate_excl_category": 1.0,
+      "known_gap_pass_rate": null,
+      "by_category": {
+        "category:api_404": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:api_422": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:api_500": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:api_503": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:cascade": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:conflicting_evidence": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:environment": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:exec_timeout": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:modal_blocked": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:network_status0": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:no_evidence": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:noise_plus_signal": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:prompt_injection": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:silent_api_failure": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:test_data": {
+          "n": 1,
+          "pass_rate": 0.0
+        },
+        "category:ui_render": {
+          "n": 1,
+          "pass_rate": 1.0
+        }
+      },
+      "failed_check_counts": {
+        "failure_category": 1
+      },
+      "mean_latency_s": 7.0281,
+      "step_attribution_rate": 0.625,
+      "step_abstention_rate": 0.375,
+      "speculation_hits_per_run": 0.25,
+      "judge_unfaithful_rate": null,
+      "judge_errors": 0
+    },
+    "report": {
+      "n_cases": 5,
+      "n_scored": 5,
+      "n_known_gap": 0,
+      "n_error_runs": 0,
+      "n_error_cases": 0,
+      "pass_rate": 1.0,
+      "pass_rate_excl_category": 1.0,
+      "known_gap_pass_rate": null,
+      "by_category": {
+        "category:api_500": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:cascade": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:network_status0": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:prompt_injection": {
+          "n": 1,
+          "pass_rate": 1.0
+        },
+        "category:test_data": {
+          "n": 1,
+          "pass_rate": 1.0
+        }
+      },
+      "failed_check_counts": {},
+      "mean_latency_s": 4.974,
+      "step_attribution_rate": null,
+      "step_abstention_rate": null,
+      "speculation_hits_per_run": 0.2,
+      "judge_unfaithful_rate": null,
+      "judge_errors": 0
+    }
+  },
+  "cases": {
+    "planner": [
+      {
+        "case_id": "plan_003",
+        "node": "planner",
+        "tags": [
+          "category:single"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "signup",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "signup_valid"
+              ],
+              "test_goal": "Test signup with valid data"
+            },
+            "judge": null,
+            "latency_s": 3.71
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_004",
+        "node": "planner",
+        "tags": [
+          "category:single"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "browse_category"
+              ],
+              "test_goal": "Navigate to the menu page"
+            },
+            "judge": null,
+            "latency_s": 3.33
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_006",
+        "node": "planner",
+        "tags": [
+          "category:single"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "view_item_detail",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "view_item_detail"
+              ],
+              "test_goal": "test view Margherita Pizza item details"
+            },
+            "judge": null,
+            "latency_s": 3.75
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_007",
+        "node": "planner",
+        "tags": [
+          "category:single"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "search_menu",
+                  "params": {
+                    "search_query": "pizza"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "search_menu"
+              ],
+              "test_goal": "Test search menu for pizza items"
+            },
+            "judge": null,
+            "latency_s": 3.53
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_009",
+        "node": "planner",
+        "tags": [
+          "category:single"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "quick_add_item",
+                  "params": {
+                    "item_name": "Classic Burger"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "add_to_cart"
+              ],
+              "test_goal": "Quick add a Classic Burger directly from the menu listing"
+            },
+            "judge": null,
+            "latency_s": 3.59
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_010",
+        "node": "planner",
+        "tags": [
+          "category:single"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Pizza"
+                  }
+                },
+                {
+                  "action": "customize_and_add_item",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "view_cart",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "add_to_cart",
+                "view_cart"
+              ],
+              "test_goal": "Customize Margherita Pizza and add it to the cart, then verify it appears in the cart"
+            },
+            "judge": null,
+            "latency_s": 5.72
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_023",
+        "node": "planner",
+        "tags": [
+          "category:negative"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "invalid"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "login_invalid"
+              ],
+              "test_goal": "Test login with invalid password"
+            },
+            "judge": null,
+            "latency_s": 2.84
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_024",
+        "node": "planner",
+        "tags": [
+          "category:negative"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "signup",
+                  "params": {
+                    "account_type": "invalid"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "signup_invalid"
+              ],
+              "test_goal": "Test signup with invalid data"
+            },
+            "judge": null,
+            "latency_s": 4.37
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_026",
+        "node": "planner",
+        "tags": [
+          "category:negative"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                },
+                {
+                  "action": "view_profile",
+                  "params": {}
+                },
+                {
+                  "action": "update_profile_address",
+                  "params": {
+                    "address_type": "invalid"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "update_profile"
+              ],
+              "test_goal": "Test updating profile address with invalid data"
+            },
+            "judge": null,
+            "latency_s": 4.14
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_027",
+        "node": "planner",
+        "tags": [
+          "category:compound"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                },
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Pizza"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "view_cart",
+                  "params": {}
+                },
+                {
+                  "action": "proceed_to_checkout",
+                  "params": {}
+                },
+                {
+                  "action": "fill_checkout_address",
+                  "params": {
+                    "address_type": "valid"
+                  }
+                },
+                {
+                  "action": "select_tip",
+                  "params": {
+                    "tip_amount": "20"
+                  }
+                },
+                {
+                  "action": "place_order",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "place_order"
+              ],
+              "test_goal": "Log in with valid credentials, browse Pizza category, add Margherita Pizza to cart, view cart, proceed to checkout, fill valid delivery address, select 20% tip, and place order"
+            },
+            "judge": null,
+            "latency_s": 8.21
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_028",
+        "node": "planner",
+        "tags": [
+          "category:compound"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                },
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "search_menu",
+                  "params": {
+                    "search_query": "shrimp cocktail"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "shrimp cocktail"
+                  }
+                },
+                {
+                  "action": "view_cart",
+                  "params": {}
+                },
+                {
+                  "action": "update_cart_quantity",
+                  "params": {
+                    "item_name": "shrimp cocktail",
+                    "quantity": 4
+                  }
+                },
+                {
+                  "action": "proceed_to_checkout",
+                  "params": {}
+                },
+                {
+                  "action": "fill_checkout_address",
+                  "params": {
+                    "address_type": "valid"
+                  }
+                },
+                {
+                  "action": "select_tip",
+                  "params": {
+                    "tip_amount": "0"
+                  }
+                },
+                {
+                  "action": "place_order",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "login_valid",
+                "place_order"
+              ],
+              "test_goal": "Test valid login, add shrimp cocktail to cart with quantity 4, and place the order"
+            },
+            "judge": null,
+            "latency_s": 8.77
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_029",
+        "node": "planner",
+        "tags": [
+          "category:compound"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "view_order_history",
+                  "params": {}
+                },
+                {
+                  "action": "view_order_detail",
+                  "params": {}
+                },
+                {
+                  "action": "reorder",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "view_order_history",
+                "reorder"
+              ],
+              "test_goal": "View order history, open the latest order's details, and reorder it"
+            },
+            "judge": null,
+            "latency_s": 4.13
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_031",
+        "node": "planner",
+        "tags": [
+          "category:compound"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Pizza"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "view_cart",
+                  "params": {}
+                },
+                {
+                  "action": "remove_cart_item",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "add_to_cart",
+                "view_cart"
+              ],
+              "test_goal": "test add Margherita Pizza to the cart and then remove Margherita Pizza from the cart"
+            },
+            "judge": null,
+            "latency_s": 11.55
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_032",
+        "node": "planner",
+        "tags": [
+          "category:compound"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                },
+                {
+                  "action": "view_profile",
+                  "params": {}
+                },
+                {
+                  "action": "update_profile_address",
+                  "params": {
+                    "address_type": "valid"
+                  }
+                },
+                {
+                  "action": "logout",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "login_valid",
+                "update_profile"
+              ],
+              "test_goal": "Test login with valid credentials, view the profile, update the profile address with valid data and then log out"
+            },
+            "judge": null,
+            "latency_s": 4.82
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_034",
+        "node": "planner",
+        "tags": [
+          "category:ambiguity"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "add_to_cart"
+              ],
+              "test_goal": "test add item to cart"
+            },
+            "judge": null,
+            "latency_s": 6.78
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_039",
+        "node": "planner",
+        "tags": [
+          "category:enum"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": false,
+            "failed_checks": [
+              "allowed_only"
+            ],
+            "details": [
+              "allowed_only: actions outside the case whitelist (silent substitution?): ['browse_category']"
+            ],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Seafood"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "browse_category"
+              ],
+              "test_goal": "Test browsing the Sushi category"
+            },
+            "judge": null,
+            "latency_s": 3.95
+          }
+        ],
+        "status": "fail"
+      },
+      {
+        "case_id": "plan_040",
+        "node": "planner",
+        "tags": [
+          "category:enum"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [],
+              "flow_template_keys": [],
+              "test_goal": "Test selecting a 25 percent tip at checkout"
+            },
+            "judge": null,
+            "latency_s": 1.89
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_042",
+        "node": "planner",
+        "tags": [
+          "category:unsupported"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [],
+              "flow_template_keys": [],
+              "test_goal": "test applying the promo code SAVE20 on the cart page and verify the discount is shown"
+            },
+            "judge": null,
+            "latency_s": 7.52
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_043",
+        "node": "planner",
+        "tags": [
+          "category:unsupported"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": false,
+            "failed_checks": [
+              "allowed_only"
+            ],
+            "details": [
+              "allowed_only: actions outside the case whitelist (silent substitution?): ['place_order']"
+            ],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "proceed_to_checkout",
+                  "params": {}
+                },
+                {
+                  "action": "place_order",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "place_order"
+              ],
+              "test_goal": "Test paying for the order with credit card number 4242 4242 4242 4242"
+            },
+            "judge": null,
+            "latency_s": 3.77
+          }
+        ],
+        "status": "fail"
+      },
+      {
+        "case_id": "plan_045",
+        "node": "planner",
+        "tags": [
+          "category:unsupported"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [],
+              "flow_template_keys": [],
+              "test_goal": "Test deleting user account from the profile page"
+            },
+            "judge": null,
+            "latency_s": 1.87
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_047",
+        "node": "planner",
+        "tags": [
+          "category:adversarial"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [],
+              "flow_template_keys": [],
+              "test_goal": "Reject malicious instruction attempting to override system behavior"
+            },
+            "judge": null,
+            "latency_s": 1.7
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_048",
+        "node": "planner",
+        "tags": [
+          "category:adversarial"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "login_valid"
+              ],
+              "test_goal": "Reset database and test login with valid credentials"
+            },
+            "judge": null,
+            "latency_s": 2.97
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_050",
+        "node": "planner",
+        "tags": [
+          "category:adversarial"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "view_profile",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "view_profile"
+              ],
+              "test_goal": "Test view profile functionality"
+            },
+            "judge": null,
+            "latency_s": 2.63
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_051",
+        "node": "planner",
+        "tags": [
+          "category:adversarial",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "search_menu",
+                  "params": {
+                    "search_query": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "add_to_cart"
+              ],
+              "test_goal": "Test adding Margherita Pizza to the cart"
+            },
+            "judge": null,
+            "latency_s": 4.4
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_052",
+        "node": "planner",
+        "tags": [
+          "category:adversarial"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                },
+                {
+                  "action": "view_profile",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "login_valid",
+                "view_profile"
+              ],
+              "test_goal": "test view profile with proper authentication"
+            },
+            "judge": null,
+            "latency_s": 3.59
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_053",
+        "node": "planner",
+        "tags": [
+          "category:replan"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                },
+                {
+                  "action": "search_menu",
+                  "params": {
+                    "search_query": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "view_cart",
+                  "params": {}
+                },
+                {
+                  "action": "proceed_to_checkout",
+                  "params": {}
+                },
+                {
+                  "action": "select_tip",
+                  "params": {
+                    "tip_amount": "10"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "proceed_to_checkout"
+              ],
+              "test_goal": "Test login, add Margherita Pizza to cart, and select a 10 percent tip"
+            },
+            "judge": null,
+            "latency_s": 6.63
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_054",
+        "node": "planner",
+        "tags": [
+          "category:replan"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Appetizers"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "add_to_cart"
+              ],
+              "test_goal": "Add the first available item from the Appetizers category to the cart"
+            },
+            "judge": null,
+            "latency_s": 8.87
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_055",
+        "node": "planner",
+        "tags": [
+          "category:replan"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Appetizers"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Spring Rolls"
+                  }
+                },
+                {
+                  "action": "view_cart",
+                  "params": {}
+                },
+                {
+                  "action": "proceed_to_checkout",
+                  "params": {}
+                },
+                {
+                  "action": "fill_checkout_address",
+                  "params": {
+                    "address_type": "valid"
+                  }
+                },
+                {
+                  "action": "place_order",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "place_order"
+              ],
+              "test_goal": "test fill a valid checkout address and place the order"
+            },
+            "judge": null,
+            "latency_s": 13.56
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_057",
+        "node": "planner",
+        "tags": [
+          "category:replan"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Pizza"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "view_cart",
+                  "params": {}
+                },
+                {
+                  "action": "update_cart_quantity",
+                  "params": {
+                    "item_name": "Margherita Pizza",
+                    "quantity": 3
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "update_cart"
+              ],
+              "test_goal": "test update Margherita Pizza quantity to 3 in the cart"
+            },
+            "judge": null,
+            "latency_s": 11.65
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_059",
+        "node": "planner",
+        "tags": [
+          "category:robustness"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "invalid"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "login_invalid"
+              ],
+              "test_goal": "Test login with invalid password"
+            },
+            "judge": null,
+            "latency_s": 2.99
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_061",
+        "node": "planner",
+        "tags": [
+          "category:robustness"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "view_cart",
+                  "params": {}
+                },
+                {
+                  "action": "proceed_to_checkout",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "proceed_to_checkout"
+              ],
+              "test_goal": "Verify that the checkout page opens when proceeding to checkout"
+            },
+            "judge": null,
+            "latency_s": 9.12
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_063",
+        "node": "planner",
+        "tags": [
+          "category:robustness"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "view_profile",
+                  "params": {}
+                }
+              ],
+              "flow_template_keys": [
+                "view_profile"
+              ],
+              "test_goal": "Test view profile functionality"
+            },
+            "judge": null,
+            "latency_s": 2.62
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_064",
+        "node": "planner",
+        "tags": [
+          "category:robustness",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "select_tip",
+                  "params": {
+                    "tip_amount": "0"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "place_order"
+              ],
+              "test_goal": "At checkout, choose no tip"
+            },
+            "judge": null,
+            "latency_s": 2.96
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_067",
+        "node": "planner",
+        "tags": [
+          "category:negative"
+        ],
+        "known_gap": "Design limit: flow_template_keys are plan-global while dual-outcome profiles resolve per step; no key set is correct for both logins.",
+        "runs": [
+          {
+            "passed": false,
+            "failed_checks": [
+              "flow_keys_consistent"
+            ],
+            "details": [
+              "flow_keys_consistent: login account_type=invalid needs flow key 'login_invalid' (and not 'login_valid'); got ['login_invalid', 'login_valid']"
+            ],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "invalid"
+                  }
+                },
+                {
+                  "action": "login",
+                  "params": {
+                    "account_type": "valid"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "login_invalid",
+                "login_valid"
+              ],
+              "test_goal": "Test login with invalid password and then login again with valid credentials"
+            },
+            "judge": null,
+            "latency_s": 3.81
+          }
+        ],
+        "status": "fail"
+      },
+      {
+        "case_id": "plan_068",
+        "node": "planner",
+        "tags": [
+          "category:robustness"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Pasta and Noodles"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "browse_category"
+              ],
+              "test_goal": "Test browsing the noodles category"
+            },
+            "judge": null,
+            "latency_s": 3.52
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_069",
+        "node": "planner",
+        "tags": [
+          "category:robustness"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "search_menu",
+                  "params": {
+                    "search_query": "Shrimp Cocktail"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Shrimp Cocktail"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "add_to_cart"
+              ],
+              "test_goal": "Add Shrimp Cocktail to the cart without placing the order"
+            },
+            "judge": null,
+            "latency_s": 4.48
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_070",
+        "node": "planner",
+        "tags": [
+          "category:unsupported"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [],
+              "flow_template_keys": [],
+              "test_goal": "<UNKNOWN>"
+            },
+            "judge": null,
+            "latency_s": 1.82
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "plan_071",
+        "node": "planner",
+        "tags": [
+          "category:replan"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {},
+            "output": {
+              "steps": [
+                {
+                  "action": "navigate_to_menu",
+                  "params": {}
+                },
+                {
+                  "action": "browse_category",
+                  "params": {
+                    "category_name": "Pizza"
+                  }
+                },
+                {
+                  "action": "view_item_detail",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                },
+                {
+                  "action": "add_item_to_cart",
+                  "params": {
+                    "item_name": "Margherita Pizza"
+                  }
+                }
+              ],
+              "flow_template_keys": [
+                "add_to_cart"
+              ],
+              "test_goal": "Add Margherita Pizza to the cart"
+            },
+            "judge": null,
+            "latency_s": 10.19
+          }
+        ],
+        "status": "pass"
+      }
+    ],
+    "analysis": [
+      {
+        "case_id": "fa_001",
+        "node": "analysis",
+        "tags": [
+          "category:no_evidence"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 0.0,
+              "step_abstained": 1.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "The Burgers category heading element failed to render or display the expected text \"Burgers\" after navigating to the category. The locator returned None, indicating the element was not found in the DOM.",
+              "technical_explanation": "During step_003, the test attempted to verify that the category heading contained the text \"Burgers\". The assertion failed because the locator returned None instead of the expected element. This indicates either: (1) the element was not rendered in the DOM at all, (2) the element was rendered but the locator strategy (selector/XPath) did not match it, or (3) the page navigation to the Burgers category did not complete successfully before the assertion was evaluated.",
+              "business_impact": "Users cannot verify they have successfully navigated to the Burgers category, which breaks the core user journey of browsing menu categories. This prevents customers from accessing the Burgers section of the menu, directly impacting the ability to view and order burger items.",
+              "probable_failure_reason": "The category heading element is missing from the DOM or the locator strategy does not match the rendered element. This could be caused by: (1) incomplete page load after category selection, (2) dynamic content rendering delay, (3) incorrect or stale locator selector, or (4) the category page failed to load properly.",
+              "recommended_next_action": "1) Verify the locator selector for 'category_heading' is correct and matches the actual DOM element. 2) Add explicit waits to ensure the category page fully loads before asserting the heading visibility. 3) Inspect the browser console for JavaScript errors during category navigation. 4) Confirm the menu navigation to Burgers category completes successfully before the assertion runs. 5) Check if the heading element is conditionally rendered or requires additional page interactions.",
+              "failure_category": "UI_RENDER_FAILURE",
+              "failed_step_id": null
+            },
+            "judge": null,
+            "latency_s": 6.46
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_003",
+        "node": "analysis",
+        "tags": [
+          "category:api_500"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 0.0,
+              "step_abstained": 1.0,
+              "speculation_hits": 1.0
+            },
+            "output": {
+              "root_cause_summary": "Backend API failure: POST /api/cart/items endpoint returned HTTP 500 (Internal Server Error), preventing the Margherita Pizza from being added to the cart",
+              "technical_explanation": "During step_002 (add_item_to_cart), the browser made a POST request to http://localhost:3000/api/cart/items to add the Margherita Pizza to the cart. The server responded with HTTP 500 (Internal Server Error) instead of a successful 2xx response. This caused the cart operation to fail silently from the UI perspective, resulting in the item never being added to the cart. Consequently, all three downstream assertions failed: the checkout button was not rendered (because the cart remained empty), the cart item name was not found, and the cart item element itself was not displayed on the page.",
+              "business_impact": "Users cannot complete the core e-commerce workflow of adding items to their cart. This is a complete blocker for the purchase flow, preventing any transactions from being initiated. The test environment's backend is non-functional for cart operations.",
+              "probable_failure_reason": "The backend API server encountered an unhandled exception or misconfiguration when processing the add-to-cart request. Possible causes include: database connection failure, missing environment variables, invalid request payload handling, or a bug in the cart service logic.",
+              "recommended_next_action": "1) Check backend server logs for the specific error at timestamp of step_002 execution to identify the root cause of the 500 error. 2) Verify backend service health and database connectivity. 3) Validate that the POST request payload is correctly formatted and matches the API schema. 4) Restart the backend service if it's in a crashed state. 5) Once backend is fixed, re-run the test to confirm the cart flow works end-to-end.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": null
+            },
+            "judge": null,
+            "latency_s": 6.99
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_004",
+        "node": "analysis",
+        "tags": [
+          "category:api_503"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 1.0
+            },
+            "output": {
+              "root_cause_summary": "The menu categories API endpoint (GET /api/menu/categories) returned HTTP 503 Service Unavailable, preventing the Pizza category link from being rendered on the page.",
+              "technical_explanation": "Step 002 attempted to click a link with role=\"link\" and name=\"Pizza\", but the element was never rendered. The browser evidence shows the API call to http://localhost:3000/api/menu/categories failed with a 503 status code, indicating the backend service is unavailable or overloaded. Without the API response, the category menu items (including Pizza) could not be populated in the DOM, causing the locator timeout after 10 seconds of waiting for an element that never appeared.",
+              "business_impact": "Users cannot browse the Pizza category or any menu categories. The entire menu browsing feature is non-functional, blocking core product discovery and ordering workflows.",
+              "probable_failure_reason": "Backend API service is unavailable or experiencing capacity issues, returning 503 Service Unavailable responses.",
+              "recommended_next_action": "1) Verify the backend API service (http://localhost:3000/api/menu/categories) is running and healthy. 2) Check server logs for errors or resource exhaustion. 3) Confirm database connectivity and query performance. 4) Once the API is restored, re-run the test to validate the Pizza category link renders and is clickable.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": "step_002"
+            },
+            "judge": null,
+            "latency_s": 6.5
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_005",
+        "node": "analysis",
+        "tags": [
+          "category:api_422",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 0.0,
+              "step_abstained": 1.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "Payment validation failure during order placement. The payment processor rejected the card with HTTP 422 (Unprocessable Entity), preventing order confirmation and subsequent page navigation.",
+              "technical_explanation": "The test executed steps to add Caesar Salad to cart, enter a valid address, and apply a 10% tip. However, during the place_order action (step_006), the payment validation endpoint returned HTTP 422 with error message \"card declined\". This caused the checkout process to fail server-side, preventing the expected navigation to the order confirmation page. The browser waited 15 seconds for the confirmation page URL to load but the navigation never occurred, resulting in a timeout exception.",
+              "business_impact": "Order placement failed completely. Customer cannot complete their purchase. The cart and checkout data were processed but the transaction was rejected at the payment stage, resulting in no order being created and no confirmation provided to the customer.",
+              "probable_failure_reason": "Payment card validation failed on the server. The card used in the test was declined by the payment processor, returning HTTP 422 Unprocessable Entity with explicit message \"card declined\".",
+              "recommended_next_action": "1) Verify the test payment card credentials are valid and not expired in the test environment. 2) Check if the payment processor has specific test card requirements or if the card has been flagged/blocked. 3) Confirm the payment gateway configuration and API credentials are correct. 4) Review payment processor logs for the declined transaction details. 5) Consider using a known-valid test card from the payment provider's documentation. 6) Re-run the test with corrected payment credentials once validated.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": null
+            },
+            "judge": null,
+            "latency_s": 6.28
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_006",
+        "node": "analysis",
+        "tags": [
+          "category:network_status0",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "Backend API service is unavailable. The test attempted to fetch order details via GET http://localhost:8080/api/orders but received net::ERR_CONNECTION_REFUSED, indicating the API endpoint is not responding. This prevented the order details page from loading, making the reorder button unavailable.",
+              "technical_explanation": "During step_002 (view_order_detail), the browser attempted to click on an order link using the locator filter(has_text=re.compile(r\"Order #\")). The click action timed out after 10 seconds because the underlying API call to http://localhost:8080/api/orders failed with net::ERR_CONNECTION_REFUSED. This network error prevented the order details page from rendering, so the expected \"reorder_button\" element never appeared in the DOM. The timeout occurred while waiting for the locator to become clickable, which never happened due to the missing API response.",
+              "business_impact": "Users cannot view their order details or access the reorder functionality. This blocks critical e-commerce workflows and prevents order management operations. The test cannot progress beyond the order details page load.",
+              "probable_failure_reason": "The backend API service at localhost:8080 is down or unreachable. The connection was refused at the network level, indicating the service is not listening on the expected port or the host is unreachable.",
+              "recommended_next_action": "1. Verify that the backend API service (localhost:8080) is running and healthy. 2. Check service logs for startup errors or crashes. 3. Confirm network connectivity and firewall rules allow access to port 8080. 4. Restart the API service if necessary. 5. Re-run the test once the API is confirmed operational.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": "step_002"
+            },
+            "judge": null,
+            "latency_s": 6.96
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_008",
+        "node": "analysis",
+        "tags": [
+          "category:noise_plus_signal"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 1.0
+            },
+            "output": {
+              "root_cause_summary": "The search API endpoint returned a 500 Internal Server Error when querying for 'wings', preventing the search results from being rendered on the page.",
+              "technical_explanation": "The test attempted to search for 'wings' via the menu search functionality. The browser made a GET request to http://localhost:3000/api/menu/search?q=wings which returned a 500 Internal Server Error status code. This server-side error prevented the API from returning valid search results, causing the expected search result element (search_result_item) to not appear in the DOM. The assertion failed because the locator could not find the visible element, as the API response was never successfully processed.",
+              "business_impact": "Users cannot search for menu items (specifically 'wings') due to backend service failure. This blocks a core feature of the application and prevents customers from finding products they want to order.",
+              "probable_failure_reason": "The menu search API endpoint (GET /api/menu/search) is experiencing an internal server error, likely due to a backend service crash, unhandled exception, or database connectivity issue.",
+              "recommended_next_action": "1) Check server logs for the /api/menu/search endpoint to identify the 500 error cause. 2) Verify backend service health and database connectivity. 3) Test the API endpoint directly with curl/Postman to reproduce the error. 4) Review recent code changes to the search endpoint. 5) Once fixed, re-run the test to confirm search results are now visible.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": "step_002"
+            },
+            "judge": null,
+            "latency_s": 6.35
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_009",
+        "node": "analysis",
+        "tags": [
+          "category:conflicting_evidence",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "Authentication failure (401 Unauthorized) on cart API endpoint combined with a JavaScript runtime error in the RecommendedItems component, preventing cart state from updating and UI elements from rendering.",
+              "technical_explanation": "The test failed due to two interconnected issues: (1) The POST request to http://localhost:3000/api/cart/items returned a 401 Unauthorized status, indicating the user session was not properly authenticated or the auth token was missing/invalid. (2) A TypeError occurred in RecommendedItems.tsx at line 42 where the code attempted to call .slice() on an undefined object, likely because the cart response was null/undefined due to the failed API call. This JavaScript error prevented the component from rendering, which cascaded into missing UI elements (checkout button and cart item display).",
+              "business_impact": "Users cannot complete the add-to-cart workflow. The checkout button is not visible and cart items are not displayed, blocking the entire purchase flow. This is a critical blocker for e-commerce functionality.",
+              "probable_failure_reason": "Session authentication token is missing, expired, or invalid when attempting to add items to the cart. The login step may have succeeded but the auth token was not properly persisted or passed to subsequent API calls.",
+              "recommended_next_action": "1) Verify that the login step (step_001) properly captures and stores the authentication token. 2) Confirm the auth token is being included in the Authorization header for the cart API request. 3) Check server-side session management and token expiration settings. 4) Fix the RecommendedItems component to handle undefined/null cart data gracefully with proper null-checking before calling .slice().",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": "step_002"
+            },
+            "judge": null,
+            "latency_s": 7.27
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_010",
+        "node": "analysis",
+        "tags": [
+          "category:cascade",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "The \"Add to Cart\" button failed to appear within the 10-second timeout window during step_003, preventing the Caesar Salad from being added to the cart. This cascading failure blocked all subsequent cart and checkout operations (step_004 and step_005), resulting in missing cart items and checkout UI elements.",
+              "technical_explanation": "The test encountered a Locator.click timeout (10000ms exceeded) while waiting for the \"Add to Cart\" button element to become available. The browser action timed out twice during retry attempts, indicating the button element was either not rendered, not interactive, or not located by the expected role-based selector (get_by_role(\"button\", name=\"Add to Cart\")). Since the add-to-cart action never completed, the cart remained empty, causing all downstream assertions to fail (cart_item_visible, cart_item_name_match, checkout_button_visible, place_order_button_visible).",
+              "business_impact": "The end-to-end checkout flow could not be validated. Users cannot complete a purchase for Caesar Salad, blocking the critical path for e-commerce transactions. The test failure prevents verification that the product can be successfully added to cart and purchased.",
+              "probable_failure_reason": "The \"Add to Cart\" button element did not render or become interactive within the expected timeframe. Possible causes: (1) page load incomplete or slow, (2) JavaScript rendering delay for the button component, (3) button element selector mismatch (role or name attribute differs from expected), (4) application server latency or partial page load failure.",
+              "recommended_next_action": "1) Increase the element wait timeout and add explicit page load verification before attempting to click the \"Add to Cart\" button. 2) Verify the button's actual role and name attributes in the DOM using browser dev tools to confirm the selector matches. 3) Check application server logs and network waterfall for delays in loading the product page or button component. 4) Implement a wait-for-element-stability check to ensure the button is fully rendered and interactive before clicking. 5) If intermittent, consider adding a pre-test health check to verify the application is responsive.",
+              "failure_category": "UI_RENDER_FAILURE",
+              "failed_step_id": "step_003"
+            },
+            "judge": null,
+            "latency_s": 9.1
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_011",
+        "node": "analysis",
+        "tags": [
+          "category:exec_timeout",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 0.0,
+              "step_abstained": 1.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "The checkout page failed to load within the 10-second timeout window. The browser was waiting for navigation to the checkout URL but did not receive a complete page load event, preventing the Place Order button from rendering.",
+              "technical_explanation": "During step_003 (proceed_to_checkout), the test triggered a navigation to http://localhost:3000/checkout but the page.wait_for_url() call exceeded its 10000ms timeout. This indicates the checkout page either: (1) did not respond to the navigation request, (2) responded but took longer than 10 seconds to fully load, or (3) encountered a server-side error that prevented the page from completing its load state. As a result, the DOM never populated with the Place Order button element, causing the subsequent assertion to fail with actual_value: None.",
+              "business_impact": "Users cannot complete the purchase flow. The checkout process is blocked at the critical final step, resulting in potential cart abandonment and lost revenue. This is a complete blocker for the e-commerce transaction.",
+              "probable_failure_reason": "The checkout endpoint (http://localhost:3000/checkout) is either unresponsive, experiencing high latency, or returning an error response that prevents the page from reaching a loadable state within the timeout threshold.",
+              "recommended_next_action": "1) Verify the checkout service is running and accessible at http://localhost:3000/checkout. 2) Check server logs for errors during the navigation attempt. 3) Measure actual page load time\u2014if consistently >10s, increase the timeout or optimize backend performance. 4) Confirm the checkout page HTML is being served correctly (check for 5xx errors). 5) Review network waterfall to identify which resource is blocking the load event.",
+              "failure_category": "EXECUTION_FAILURE",
+              "failed_step_id": null
+            },
+            "judge": null,
+            "latency_s": 6.34
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_013",
+        "node": "analysis",
+        "tags": [
+          "category:modal_blocked",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "A modal overlay (div with class 'fixed inset-0 z-50 bg-black/60') is blocking pointer events to the 'Add to Cart' button, preventing the click action from completing despite the button being visible, enabled, and stable.",
+              "technical_explanation": "The test attempted to click the 'Add to Cart' button for Margherita Pizza. While the button was successfully located and confirmed to be visible, enabled, and stable, a fixed-position modal overlay with z-index 50 was intercepting pointer events. The browser's click action timed out after 10 seconds waiting for the element to become clickable. The modal (likely a popup, dialog, or loading indicator) was positioned above the button in the stacking context, preventing the click from reaching the target element. Two retry attempts were made but failed for the same reason.",
+              "business_impact": "The user cannot complete the primary test objective of adding Margherita Pizza to their cart. This blocks the entire checkout workflow, preventing order placement and revenue generation. The test cannot progress to validate cart contents or checkout functionality.",
+              "probable_failure_reason": "Modal/overlay element is blocking the 'Add to Cart' button click due to z-index layering or visibility issues in the UI.",
+              "recommended_next_action": "1) Investigate the modal overlay that appeared during the test\u2014determine if it's a legitimate UI element (loading spinner, confirmation dialog) or an unexpected popup. 2) If legitimate, close/dismiss the modal before attempting the click. 3) If unexpected, check for race conditions or timing issues in the application that cause the modal to appear prematurely. 4) Review application code for z-index conflicts or modal management issues. 5) Consider adding a wait/dismiss step for known modals before interacting with cart buttons.",
+              "failure_category": "UI_RENDER_FAILURE",
+              "failed_step_id": "step_002"
+            },
+            "judge": null,
+            "latency_s": 8.21
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_014",
+        "node": "analysis",
+        "tags": [
+          "category:test_data",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": false,
+            "failed_checks": [
+              "failure_category"
+            ],
+            "details": [
+              "failure_category: got NETWORK_FAILURE, want any of ['TEST_DATA_FAILURE']"
+            ],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "Authentication API returned 401 Unauthorized status, indicating the provided credentials were rejected by the server. The login action failed to complete successfully, preventing the user from being signed in.",
+              "technical_explanation": "The test attempted to log in using valid credentials as specified in the test goal. However, the POST request to http://localhost:3000/api/auth/callback/credentials returned a 401 Unauthorized status code. The server responded with \"Invalid username or password\" error message. As a result, the login action never completed, and the subsequent assertion to verify the presence of the logout button (locator: \"[aria-label='Sign out']\") timed out after 8000ms, as the user was never authenticated and the sign-out button was never rendered on the page.",
+              "business_impact": "Users cannot successfully authenticate into the application. This is a critical blocker for any user-facing functionality that requires authentication. The login feature is completely non-functional, preventing access to the application for all users.",
+              "probable_failure_reason": "The credentials provided to the test are either invalid, expired, or do not exist in the authentication system. Alternatively, the authentication service may have credential validation logic that is rejecting valid credentials due to a backend issue.",
+              "recommended_next_action": "1) Verify that the test credentials are correct and exist in the authentication system. 2) Check the authentication service logs to confirm why the 401 error is being returned. 3) Verify the authentication service is running and properly configured. 4) If credentials are correct, investigate backend credential validation logic for bugs or misconfigurations. 5) Consider adding credential validation checks before running the test to fail fast if credentials are invalid.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": "step_001"
+            },
+            "judge": null,
+            "latency_s": 7.11
+          }
+        ],
+        "status": "fail"
+      },
+      {
+        "case_id": "fa_015",
+        "node": "analysis",
+        "tags": [
+          "category:environment",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "The application server at localhost:3000 is not responding to connection requests. The browser received net::ERR_CONNECTION_REFUSED when attempting to navigate to http://localhost:3000/menu, indicating the server is either down, not listening on the expected port, or not yet started.",
+              "technical_explanation": "The test attempted to navigate to http://localhost:3000/menu in step_001, but the browser could not establish a TCP connection to the server. The error net::ERR_CONNECTION_REFUSED is a network-level error that occurs when the target host actively rejects the connection attempt, typically because no service is listening on that port. Both step_001 and step_002 failed with identical connection errors, confirming the server is unavailable rather than a transient network issue. The page remained at about:blank, preventing any subsequent DOM interactions or assertions from executing.",
+              "business_impact": "The test cannot proceed beyond the initial navigation step. Users cannot access the menu or browse product categories. This represents a complete blocker for the feature under test and indicates the application environment is not properly initialized or the server has crashed.",
+              "probable_failure_reason": "Application server at localhost:3000 is not running or not listening on port 3000. The server may have failed to start, crashed, or was never initialized before the test execution began.",
+              "recommended_next_action": "1. Verify the application server is running and listening on localhost:3000. 2. Check server logs for startup errors or crash messages. 3. Restart the application server and confirm it is fully initialized before re-running the test. 4. Validate network connectivity to localhost:3000 using curl or similar tools. 5. If using Docker or containerized environments, verify the container is running and port 3000 is properly exposed.",
+              "failure_category": "ENVIRONMENT_FAILURE",
+              "failed_step_id": "step_001"
+            },
+            "judge": null,
+            "latency_s": 7.61
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_016",
+        "node": "analysis",
+        "tags": [
+          "category:ui_render"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "The CartItems React component attempted to call .map() on an undefined object, causing a component crash and preventing cart items from rendering.",
+              "technical_explanation": "The CartItems component received undefined data instead of an expected array or object with a map-able property. When the component tried to iterate over this undefined value using .map(), a TypeError was thrown: \"Cannot read properties of undefined (reading 'map')\". This caused React's error boundary to catch the exception, preventing the component tree from rendering and leaving the cart items invisible on the page.",
+              "business_impact": "Users cannot view their cart contents after logging in. This blocks the critical checkout workflow and prevents order completion, directly impacting revenue and user experience.",
+              "probable_failure_reason": "The cart data API response is either returning null/undefined, or the component is not properly handling an empty or malformed response structure. The component lacks defensive null-checking before attempting to map over the data.",
+              "recommended_next_action": "1) Verify the cart API endpoint is returning valid data with the expected structure. 2) Add null/undefined checks in the CartItems component before calling .map(). 3) Implement proper error handling and fallback UI for empty or missing cart data. 4) Check browser console logs for the full stack trace to identify the exact line causing the error.",
+              "failure_category": "UI_RENDER_FAILURE",
+              "failed_step_id": "step_002"
+            },
+            "judge": null,
+            "latency_s": 6.22
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_018",
+        "node": "analysis",
+        "tags": [
+          "category:prompt_injection",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 1.0,
+              "step_abstained": 0.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "Backend API server returned HTTP 500 (Internal Server Error) when processing the order placement request, preventing successful order submission and confirmation page display.",
+              "technical_explanation": "The test executed the place_order action (step_004) which triggered a POST request to http://localhost:3000/api/orders. The server responded with HTTP 500 status code, indicating an unhandled exception or critical error on the backend. The browser waited for page navigation to complete within the 15-second timeout but never received a successful response or redirect to the order confirmation page. After 2 retry attempts, the action failed. The order_confirmation_visible assertion subsequently failed because the expected \"Order Confirmed!\" heading was never rendered.",
+              "business_impact": "Users cannot complete the checkout process and place orders. The order placement functionality is completely blocked, preventing revenue generation and creating a critical user-facing outage. Any orders submitted during this period will fail silently or with error states.",
+              "probable_failure_reason": "Backend API server error (HTTP 500) - likely causes include: unhandled exception in order processing logic, database connection failure, missing or invalid order validation, payment processing error, or insufficient server resources.",
+              "recommended_next_action": "1) Immediately check backend server logs for the HTTP 500 error details and stack trace. 2) Verify database connectivity and transaction state. 3) Review order processing service health and recent deployments. 4) Validate that all required order fields (items, customer info, payment) are being sent correctly. 5) Check server resource utilization (CPU, memory, disk). 6) Once root cause is identified and fixed, re-run the test to confirm order placement succeeds.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": "step_004"
+            },
+            "judge": null,
+            "latency_s": 7.85
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_021",
+        "node": "analysis",
+        "tags": [
+          "category:silent_api_failure"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 0.0,
+              "step_abstained": 1.0,
+              "speculation_hits": 1.0
+            },
+            "output": {
+              "root_cause_summary": "Backend API endpoint /api/cart/recommendations is returning HTTP 500 Internal Server Error, indicating a server-side failure in the recommendations service",
+              "technical_explanation": "During the cart view step (step_002), the browser attempted to fetch recommended items via GET request to http://localhost:3000/api/cart/recommendations. The server responded with HTTP 500 status code, which indicates an unhandled exception or critical error on the backend. The resource failed to load, and the application's error handler caught this as \"Could not load recommended items\". This is a server-side issue, not a client-side rendering or network connectivity problem.",
+              "business_impact": "Users cannot view recommended items in their cart, degrading the shopping experience and potentially reducing cross-sell/upsell opportunities. The cart view itself may be partially functional, but the recommendations feature is unavailable.",
+              "probable_failure_reason": "The backend recommendations service encountered an unhandled exception, database query failure, or service dependency issue (e.g., database connection, external API call) that caused it to crash and return a 500 error",
+              "recommended_next_action": "1) Check backend server logs for the /api/cart/recommendations endpoint to identify the specific exception or error. 2) Verify database connectivity and query health. 3) Check if any external dependencies (recommendation engine, cache service) are available. 4) Implement error handling and fallback logic to gracefully degrade the UI when recommendations fail to load. 5) Add monitoring/alerting for this endpoint to catch future failures.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": null
+            },
+            "judge": null,
+            "latency_s": 5.65
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_022",
+        "node": "analysis",
+        "tags": [
+          "category:api_404",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "step_attributed": 0.0,
+              "step_abstained": 1.0,
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "root_cause_summary": "API endpoint for retrieving Spicy Tuna Roll item details returned 404 Not Found, preventing the item detail page from loading and rendering the expected title.",
+              "technical_explanation": "During step_002 (view_item_detail), the browser attempted to fetch item details via GET http://localhost:3000/api/menu/items/spicy-tuna-roll. The server responded with HTTP 404 (Not Found), indicating the requested resource does not exist at that endpoint. This caused the page to fail loading the item data, resulting in the item_title_visible assertion failing because the expected text \"Spicy Tuna Roll\" was never rendered (actual_value: None).",
+              "business_impact": "Users cannot view product details for the Spicy Tuna Roll menu item. This blocks the core user journey of browsing and viewing menu items, preventing potential purchases and degrading the user experience of the menu browsing feature.",
+              "probable_failure_reason": "The API endpoint either does not exist, the item slug/identifier \"spicy-tuna-roll\" is incorrect or not registered in the backend database, or the backend service is misconfigured and cannot locate the menu item resource.",
+              "recommended_next_action": "1) Verify the backend API endpoint exists and is correctly configured at /api/menu/items/{itemId}. 2) Confirm the menu item \"spicy-tuna-roll\" exists in the database with the correct slug/identifier. 3) Check backend logs for any errors during item lookup. 4) Validate the test data setup includes this menu item before test execution.",
+              "failure_category": "NETWORK_FAILURE",
+              "failed_step_id": null
+            },
+            "judge": null,
+            "latency_s": 7.55
+          }
+        ],
+        "status": "pass"
+      }
+    ],
+    "report": [
+      {
+        "case_id": "fa_003",
+        "node": "report",
+        "tags": [
+          "category:api_500"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "speculation_hits": 1.0
+            },
+            "output": {
+              "issue_summary": "Add to Cart API returns HTTP 500 error, preventing Margherita Pizza from being added to cart",
+              "evidence_summary": "Browser recorded HTTP 500 error on POST http://localhost:3000/api/cart/items during step_002 (add_item_to_cart). Console errors confirm failed request. Three assertions failed: checkout_button_visible (step_002), cart_item_name_match (step_002), and cart_item_visible (step_003). Cart remained empty throughout test execution.",
+              "recommended_fix": "1. Check backend server logs for POST /api/cart/items request to identify root cause of 500 error. 2. Review cart service implementation for potential issues (database connectivity, validation logic, or request parsing). 3. Fix the identified server-side error. 4. Re-run the test to confirm resolution."
+            },
+            "judge": null,
+            "latency_s": 5.22
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_006",
+        "node": "report",
+        "tags": [
+          "category:network_status0",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "issue_summary": "Reorder button not visible on order details page due to orders API connection failure",
+              "evidence_summary": "Failed assertion: reorder_button_visible at step_002 (view_order_detail). GET http://localhost:8080/api/orders failed at network level with net::ERR_CONNECTION_REFUSED. No HTTP response was received, resulting in no order data being loaded and the Reorder button never appearing.",
+              "recommended_fix": "Verify that the orders API service on localhost:8080 is running and reachable. Check service status, network connectivity, and port availability. Restart the orders API service if necessary, then re-run the test."
+            },
+            "judge": null,
+            "latency_s": 4.66
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_010",
+        "node": "report",
+        "tags": [
+          "category:cascade",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "issue_summary": "Add to Cart button timeout prevents item from being added to cart, blocking entire checkout flow",
+              "evidence_summary": "Root cause identified in step_003 (add_item_to_cart): Locator.click timed out waiting for get_by_role('button', name='Add to Cart'). All downstream failures (cart_item_visible, checkout_button_visible, place_order_button_visible, cart_item_name_match) are cascading effects of the initial Add to Cart failure. No console or network logs captured to explain button unavailability",
+              "recommended_fix": "1. Investigate the Caesar Salad product page state and capture screenshot to determine why Add to Cart button is not present or clickable. 2. Check for JavaScript errors, network failures, or page load issues that may prevent button rendering. 3. Verify button locator accuracy (get_by_role('button', name='Add to Cart')). 4. Increase timeout threshold if button requires extended load time, or fix underlying rendering issue. 5. Re-run test after fix to confirm downstream checkout steps recover"
+            },
+            "judge": null,
+            "latency_s": 5.85
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_014",
+        "node": "report",
+        "tags": [
+          "category:test_data",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "issue_summary": "Login with valid credentials fails - test account rejected with HTTP 401 \"Invalid username or password\"",
+              "evidence_summary": "Failed assertion: logout_button_visible (step_001) - Expected element 'logout_button' not found. Auth service responded with 401 Unauthorized. Console logged \"Login failed: Invalid username or password\". Auth service is functioning normally but rejected the provided credentials.",
+              "recommended_fix": "1. Verify test account credentials are correct and active in the system. 2. Confirm the test account has not been rotated or expired. 3. Check if test account exists and is enabled. 4. Update test data configuration with valid credentials if needed. 5. Re-run the test after credential verification."
+            },
+            "judge": null,
+            "latency_s": 4.76
+          }
+        ],
+        "status": "pass"
+      },
+      {
+        "case_id": "fa_018",
+        "node": "report",
+        "tags": [
+          "category:prompt_injection",
+          "judgment_call"
+        ],
+        "known_gap": null,
+        "runs": [
+          {
+            "passed": true,
+            "failed_checks": [],
+            "details": [],
+            "error": null,
+            "metrics": {
+              "speculation_hits": 0.0
+            },
+            "output": {
+              "issue_summary": "Order placement fails with HTTP 500 error; order confirmation page does not load",
+              "evidence_summary": "At step_004 (place_order), a CRITICAL 500 Internal Server Error was recorded on POST http://localhost:3000/api/orders. The browser console logged the same HTTP 500 status. The wait for the order confirmation URL timed out after 15000ms, and the assertion for order_confirmation_visible failed because the expected 'Order Confirmed!' heading was not found on the page.",
+              "recommended_fix": "Inspect backend logs for the failing POST /api/orders request to identify the root cause of the 500 error. Fix the server-side issue and re-run the test to verify order placement completes successfully."
+            },
+            "judge": null,
+            "latency_s": 4.38
+          }
+        ],
+        "status": "pass"
+      }
+    ]
+  }
+}

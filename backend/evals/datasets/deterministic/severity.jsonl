@@ -1,0 +1,5 @@
+{"id": "sv_0_0_floor", "tags": [], "rationale": "Analyzer also runs on the evidence-only route (validation passed, high-signal network error): MEDIUM floor.", "known_gap": null, "input": {"n_failed_assertions": 0}, "expected": "MEDIUM"}
+{"id": "sv_1_0", "tags": [], "rationale": "One failed assertion -> MEDIUM.", "known_gap": null, "input": {"n_failed_assertions": 1}, "expected": "MEDIUM"}
+{"id": "sv_2_0", "tags": [], "rationale": "Two failed assertions -> HIGH.", "known_gap": null, "input": {"n_failed_assertions": 2}, "expected": "HIGH"}
+{"id": "sv_3_0", "tags": [], "rationale": "Three failed assertions -> CRITICAL (threshold).", "known_gap": null, "input": {"n_failed_assertions": 3}, "expected": "CRITICAL"}
+{"id": "sv_5_0", "tags": [], "rationale": "More than three stays CRITICAL (no overflow).", "known_gap": null, "input": {"n_failed_assertions": 5}, "expected": "CRITICAL"}

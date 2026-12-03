@@ -39,3 +39,6 @@ frontend/README.md
 interview-notes.md
 
 backend/test-agent.py
+
+# eval run artifacts (full per-case outputs); committed baseline lives in backend/evals/baseline.json
+backend/evals/results/
