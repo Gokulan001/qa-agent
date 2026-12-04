@@ -1,5 +1,7 @@
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 
+from app.models import enums, schemas
 from app.models.enums import ExecutionStatus, HumanReviewAction
 from app.models.schemas import PlannerInputState, QAAgentRuntimeState
 from app.nodes.planner import test_planner_node
@@ -10,6 +12,22 @@ from app.nodes.reporter import qa_report_generation_node
 from app.nodes.human_review import human_review_node
 from app.nodes.jira import jira_ticket_creation_node
 from app.nodes.success import success_report_generation_node
+
+
+def checkpoint_types() -> list[tuple[str, str]]:
+  """Every enum and model class the saved graph state can hold."""
+  return [
+    (module.__name__, name)
+    for module in (enums, schemas)
+    for name, value in vars(module).items()
+    if isinstance(value, type) and value.__module__ == module.__name__
+  ]
+
+
+def checkpoint_serializer() -> JsonPlusSerializer:
+  """Loads saved runs with the app's own types registered. LangGraph only warns about unregistered types today
+  and plans to block them, which would turn saved models into plain dicts and break resume, retry and replay."""
+  return JsonPlusSerializer(allowed_msgpack_modules=checkpoint_types())
 
 
 def determine_validation_outcome_route(state: QAAgentRuntimeState):

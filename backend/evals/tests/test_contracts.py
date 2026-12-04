@@ -234,8 +234,8 @@ def test_schema_rejects_unregistered_action_names():
 @pytest.mark.xfail(strict=True, raises=KeyError, reason=(
     "KNOWN GAP: ACTION_REGISTRY[action_name] sits OUTSIDE execute_action_step's try-block, so an invented "
     "action raises KeyError out of the executor node (no step result, no evidence, no failure analysis; the "
-    "run is marked FAILED by service.py's catch-all, and finalize_browser_session is skipped - the latter is "
-    "from reading the code, not reproduced against a live browser)."))
+    "run is marked ERROR by service.py's catch-all; the browser session is still closed, see "
+    "test_browser_cleanup.py)."))
 def test_unregistered_action_fails_the_step_not_the_run():
     result, _ = asyncio.run(execute_action_step(page=MagicMock(), step=_step("drop_database")))
     assert result.execution_status.value == "FAILED"

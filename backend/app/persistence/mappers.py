@@ -1,3 +1,4 @@
+from app.execution.security_sanitizer import sanitize
 from app.models.enums import ExecutionStatus
 from app.models.api_schemas import (
     ArtifactSummary,
@@ -9,6 +10,11 @@ from app.models.api_schemas import (
     RunSummary,
 )
 from app.persistence.models import RunRecord
+
+MAX_ERROR_MESSAGE_CHARS = 500
+
+# Re-running this node could file a second Jira ticket (it has no idempotency key), so a run that stopped there is not resumable.
+NOT_RESUMABLE_NODES = ("jira_ticket_creator",)
 
 
 # ---------------------------------------
@@ -85,6 +91,10 @@ def record_to_detail(record: RunRecord) -> RunDetail:
         qa_report=dj.get("qa_report"),
         review_decision=dj.get("review_decision"),
         jira_issue_url=dj.get("jira_issue_url"),
+        jira_error=dj.get("jira_error"),
+        fallbacks=dj.get("fallbacks", []),
+        replay=dj.get("replay"),
+        error=dj.get("agent_error"),
     )
 
 
@@ -119,6 +129,9 @@ def build_detail_payload(state: dict) -> dict:
         "qa_report": dump(state.get("structured_qa_report")),
         "review_decision": dump(state.get("human_review_decision")),
         "jira_issue_url": state.get("jira_issue_url"),
+        "jira_error": state.get("jira_error"),
+        "fallbacks": state.get("llm_fallbacks") or [],
+        "replay": state.get("replayed_from"),
     }
 
 
@@ -151,4 +164,26 @@ def state_to_finalize(state: dict) -> dict:
         "severity": severity,
         "jira_issue_key": state.get("jira_issue_key"),
         "detail_json": build_detail_payload(state),
+    }
+
+
+def error_to_finalize(state: dict | None, failed_node: str | None, error: Exception) -> dict:
+    """Crashed graph -> kwargs for finalize_run(). Keeps whatever the run produced before it crashed."""
+    state = state or {}
+    try:
+        detail = build_detail_payload(state)
+    except Exception:
+        detail = {}
+    message = sanitize(f"{type(error).__name__}: {error}")[:MAX_ERROR_MESSAGE_CHARS]
+    resumable = failed_node is not None and failed_node not in NOT_RESUMABLE_NODES
+    detail["agent_error"] = {"node": failed_node, "message": message, "resumable": resumable}
+
+    return {
+        "execution_status": RunExecutionStatus.ERROR,
+        "review_status": RunReviewStatus.NOT_REQUIRED,
+        "recovered": False,
+        "recovery_count": count_recovery_attempts(state),
+        "severity": None,
+        "jira_issue_key": state.get("jira_issue_key"),
+        "detail_json": detail,
     }
