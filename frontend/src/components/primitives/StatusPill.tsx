@@ -9,6 +9,7 @@ const TONE: Record<VisualStatus, string> = {
   running: "text-brand-400 bg-brand-500/12 ring-brand-500/30",
   pending: "text-charcoal-400 bg-white/5 ring-white/10",
   paused: "text-violet-300 bg-violet-500/12 ring-violet-500/30",
+  error: "text-amber-300 bg-amber-500/12 ring-amber-500/30",
 };
 
 export function StatusPill({
@@ -41,6 +42,7 @@ const RUN_LABELS: Record<RunExecutionStatus, string> = {
   PAUSED: "Needs review",
   COMPLETED: "Completed",
   FAILED: "Failed",
+  ERROR: "Agent error",
 };
 
 export function RunStatusPill({ status, className }: { status: RunExecutionStatus; className?: string }) {

@@ -17,6 +17,7 @@ const NODE: Record<VisualStatus, string> = {
   running: "border-brand-500/50 bg-brand-500/10 text-brand-400",
   pending: "border-white/10 bg-white/5 text-charcoal-500",
   paused: "border-violet-500/50 bg-violet-500/10 text-violet-300",
+  error: "border-amber-500/50 bg-amber-500/10 text-amber-300",
 };
 
 export function GraphView({

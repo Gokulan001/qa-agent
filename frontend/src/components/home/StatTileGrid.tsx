@@ -22,7 +22,7 @@ export function StatTileGrid() {
             label="Pass rate"
             value={formatPercent(passRate(s))}
             icon={CheckCircle2}
-            sub={`${s.passed} passed · ${s.failed} failed`}
+            sub={`${s.passed} passed · ${s.failed} failed${s.errored > 0 ? ` · ${s.errored} agent errors` : ""}`}
             href="/analytics"
           />
           <StatTile

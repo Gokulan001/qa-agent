@@ -12,6 +12,10 @@ import { DurationPill } from "@/components/primitives/DurationPill";
 import { RelativeTime } from "@/components/primitives/RelativeTime";
 import { SeverityBadge } from "@/components/primitives/SeverityBadge";
 import { RunStatusPill } from "@/components/primitives/StatusPill";
+import { ErrorBanner } from "@/components/runs/ErrorBanner";
+import { FallbackBanner } from "@/components/runs/FallbackBanner";
+import { JiraBanner } from "@/components/runs/JiraBanner";
+import { ReplayMenu, REPLAY_STAGE_LABEL } from "@/components/runs/ReplayMenu";
 import { ReviewBanner } from "@/components/runs/ReviewBanner";
 import { RunningState } from "@/components/runs/RunningState";
 import { SuccessSummary } from "@/components/runs/SuccessSummary";
@@ -73,6 +77,15 @@ function RunDetailBody({ detail }: { detail: RunDetail }) {
             <CopyButton value={s.run_id} />
           </div>
           <p className="text-charcoal-400 mt-2 max-w-2xl text-sm">{s.user_instruction}</p>
+          {detail.replay ? (
+            <p className="text-charcoal-500 mt-1 text-xs">
+              Replay of{" "}
+              <Link href={`/runs/${detail.replay.run_id}`} className="text-brand-400 hover:underline">
+                {detail.replay.run_id}
+              </Link>{" "}
+              ({REPLAY_STAGE_LABEL[detail.replay.stage]})
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col items-end gap-2">
@@ -90,6 +103,9 @@ function RunDetailBody({ detail }: { detail: RunDetail }) {
         </div>
       </div>
 
+      <ErrorBanner detail={detail} />
+      <FallbackBanner detail={detail} />
+      <JiraBanner detail={detail} />
       <ReviewBanner detail={detail} />
       <SuccessSummary detail={detail} />
       <RunningState detail={detail} stream={stream} />
@@ -99,6 +115,7 @@ function RunDetailBody({ detail }: { detail: RunDetail }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <ViewToggle value={view} onChange={setView} />
             <div className="flex items-center gap-2">
+              <ReplayMenu detail={detail} />
               <Link
                 href={`/runs/${s.run_id}/evidence`}
                 className="text-charcoal-400 hover:text-foreground inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs transition-colors hover:bg-white/5"

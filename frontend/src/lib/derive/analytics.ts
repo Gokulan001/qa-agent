@@ -40,11 +40,13 @@ export function outcomeBreakdown(runs: RunSummary[]): NamedCount[] {
   const passed = runs.filter((r) => r.execution_status === "COMPLETED" && !r.recovered).length;
   const recovered = runs.filter((r) => r.recovered).length;
   const failed = runs.filter((r) => r.execution_status === "FAILED").length;
+  const errored = runs.filter((r) => r.execution_status === "ERROR").length;
   const running = runs.filter((r) => r.execution_status === "RUNNING").length;
   return [
     { name: "Passed", value: passed },
     { name: "Recovered", value: recovered },
     { name: "Failed", value: failed },
+    { name: "Agent error", value: errored },
     { name: "Running", value: running },
   ].filter((d) => d.value > 0);
 }

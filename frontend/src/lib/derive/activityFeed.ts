@@ -1,7 +1,7 @@
 import type { VisualStatus } from "@/lib/derive/timelineStatus";
 import type { RunSummary } from "@/types/api";
 
-export type ActivityKind = "running" | "recovery" | "analysis" | "jira" | "complete";
+export type ActivityKind = "running" | "recovery" | "analysis" | "jira" | "complete" | "error";
 
 export interface ActivityEvent {
   id: string;
@@ -27,6 +27,18 @@ export function buildActivityFeed(runs: RunSummary[], limit = 12): ActivityEvent
         message: `Executing "${r.test_name}"`,
         at: r.started_at,
         tone: "running",
+      });
+      continue;
+    }
+
+    if (r.execution_status === "ERROR") {
+      events.push({
+        id: `${r.run_id}-error`,
+        runId: r.run_id,
+        kind: "error",
+        message: `Agent error on "${r.test_name}" (no verdict)`,
+        at,
+        tone: "error",
       });
       continue;
     }

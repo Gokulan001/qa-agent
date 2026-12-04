@@ -185,12 +185,19 @@ export function buildTimeline(detail: RunDetail): TimelineModel {
 
   const { execution_status, jira_issue_key } = detail.summary;
   if (execution_status !== "RUNNING") {
+    const isError = execution_status === "ERROR";
     stations.push({
       id: "terminal",
       kind: "terminal",
-      status: execution_status === "FAILED" ? "fail" : "pass",
-      title: execution_status === "FAILED" ? "Reported" : "Completed",
-      subtitle: jira_issue_key ? `Jira ${jira_issue_key}` : undefined,
+      status: isError ? "error" : execution_status === "FAILED" ? "fail" : "pass",
+      title: isError ? "Agent error" : execution_status === "FAILED" ? "Reported" : "Completed",
+      subtitle: isError
+        ? detail.error?.node ?? undefined
+        : jira_issue_key
+          ? `Jira ${jira_issue_key}`
+          : detail.jira_error
+            ? "Jira ticket not created"
+            : undefined,
     });
   }
 

@@ -1,8 +1,8 @@
 // Mirrors backend enums. Two DISTINCT status unions — never conflate (see plan).
 export type SeverityLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-/** Run-level status (RunExecutionStatus). PAUSED = suspended at a human-review interrupt. */
-export type RunExecutionStatus = "RUNNING" | "PAUSED" | "COMPLETED" | "FAILED";
+/** Run-level status. PAUSED = waiting at human review. ERROR = the agent crashed (no verdict on the app). FAILED = the test ran and failed. */
+export type RunExecutionStatus = "RUNNING" | "PAUSED" | "COMPLETED" | "FAILED" | "ERROR";
 
 /** Step-level status (ExecutionStatus). Steps emit COMPLETED for success. */
 export type StepExecutionStatus =
@@ -45,3 +45,6 @@ export type HumanReviewAction =
   | "RERUN_EXECUTION"
   | "REPLAN_AND_RERUN"
   | "MODIFY_REPORT";
+
+/** Where a replayed run starts: the saved plan again, or a new analysis of the saved result. */
+export type ReplayStage = "execution" | "analysis";

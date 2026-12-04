@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CheckCircle2, type LucideIcon, RefreshCw, Search, Ticket, Zap } from "lucide-react";
+import { AlertTriangle, CheckCircle2, type LucideIcon, RefreshCw, Search, Ticket, Zap } from "lucide-react";
 import Link from "next/link";
 
 import { QueryBoundary } from "@/components/feedback/QueryBoundary";
@@ -20,6 +20,7 @@ const ICON: Record<ActivityKind, LucideIcon> = {
   analysis: Search,
   jira: Ticket,
   complete: CheckCircle2,
+  error: AlertTriangle,
 };
 
 const TONE: Record<VisualStatus, string> = {
@@ -29,6 +30,7 @@ const TONE: Record<VisualStatus, string> = {
   running: "text-brand-400 bg-brand-500/10",
   pending: "text-charcoal-400 bg-white/5",
   paused: "text-violet-300 bg-violet-500/10",
+  error: "text-amber-300 bg-amber-500/10",
 };
 
 function FeedRow({ event, index }: { event: ActivityEvent; index: number }) {

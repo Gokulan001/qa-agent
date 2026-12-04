@@ -1,6 +1,6 @@
 import type { RunExecutionStatus, StepExecutionStatus } from "@/types/enums";
 
-export type VisualStatus = "pass" | "fail" | "running" | "pending" | "recovery" | "paused";
+export type VisualStatus = "pass" | "fail" | "running" | "pending" | "recovery" | "paused" | "error";
 
 /** Step status → visual. COMPLETED and PASSED both mean "pass". */
 export function stepVisualStatus(status: StepExecutionStatus): VisualStatus {
@@ -24,6 +24,8 @@ export function runVisualStatus(status: RunExecutionStatus): VisualStatus {
       return "pass";
     case "FAILED":
       return "fail";
+    case "ERROR":
+      return "error";
     case "RUNNING":
       return "running";
     default:
