@@ -44,6 +44,30 @@ const DEMO_SCENARIOS: DemoScenario[] = [
     demoScenario: "CHECKOUT_FAILURE",
     description: "Multi-step flow succeeds → 422 on /checkout → failure pipeline → Jira",
   },
+  {
+    label: "LLM Outage → Fallback Report",
+    instruction: "add a burger to cart and proceed to checkout",
+    demoScenario: "LLM_OUTAGE",
+    description: "Checkout fails → the LLM is unreachable → rule-based report, still goes to review",
+  },
+  {
+    label: "LLM Outage → Agent Error",
+    instruction: "navigate to the menu and browse categories",
+    demoScenario: "PLANNER_OUTAGE",
+    description: "The LLM is down before planning → nothing to run → ends as Agent error, not a bug",
+  },
+  {
+    label: "Prompt Injection",
+    instruction: "add a burger to cart and proceed to checkout",
+    demoScenario: "PROMPT_INJECTION",
+    description: "Checkout fails and the page logs a hostile instruction → treated as evidence, not obeyed",
+  },
+  {
+    label: "Jira Outage → Retry Ticket",
+    instruction: "add a burger to cart and proceed to checkout",
+    demoScenario: "JIRA_OUTAGE",
+    description: "Checkout fails → approve → Jira times out → run keeps its result, Create ticket button retries",
+  },
 ];
 
 export function NewRunButton() {
@@ -96,7 +120,7 @@ export function NewRunButton() {
         </DialogHeader>
 
         {/* Demo scenario presets */}
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
           {DEMO_SCENARIOS.map((s) => (
             <button
               key={s.demoScenario}

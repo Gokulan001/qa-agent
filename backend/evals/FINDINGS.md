@@ -13,8 +13,9 @@ failed *assertions*. A crashed step with no validation profile (`quick_add_item`
 **Safety of LLM-to-automation**
 * The root README says Pydantic validates action names against a registry, but `PlannedActionStep.action_name` is a bare `str` (verified),
   so the schema accepts an invented action. In the executor, an invented action raises `KeyError` at `ACTION_REGISTRY[action_name]`,
-  **outside** `execute_action_step`'s try-block (verified), so the run is marked FAILED by `service.py`'s catch-all with no step result,
-  evidence or analysis. That the browser session leaks on this path is *inferred*. The planner path is now protected by
+  **outside** `execute_action_step`'s try-block (verified), so the run is marked ERROR by `service.py`'s catch-all with no step result,
+  evidence or analysis. The browser session no longer leaks on this path: the executor closes it in a `finally`
+  (`evals/tests/test_browser_cleanup.py`). The planner path is now protected by
   `app/execution/plan_validator.py` (section 3, item 8), which rejects unsupported action names before anything executes; the schema and
   executor gaps remain for any plan that does not come from the planner, and stay as strict xfails.
 * Planner behaviour on unsupported or adversarial input (live). With the prompt alone, the planner invented actions (`apply_promo_code`
@@ -107,19 +108,27 @@ failed *assertions*. A crashed step with no validation profile (`quick_add_item`
    `quick_add_item` unless the instruction asks for a quick add. A rejected plan is sent back to the model once with the exact problems; if it
    is still invalid the run stops with `PlanValidationError` before anything executes. Planner 94.6% (replan 40 → 100, ambiguity 0 → 100,
    robustness and adversarial stay 100); two consecutive runs agreed row for row. Cost: an invalid first answer means a second planner call.
+9. **Evidence cleaning and labelling (prompt injection):** console and network text, failed-assertion values and step errors are cleaned
+   (`clean_untrusted_text`), and in the analyzer prompt the browser evidence is wrapped in `<untrusted_evidence>` tags with a short rule
+   at the end of the system prompt. On the demo attack (a hostile console line) an unguarded prompt was already ignored by the model, so the
+   change is a safety layer rather than a fix. To check it did not hurt quality, the original prompts from git were compared with the new
+   ones on the same cases: analyzer 45/48 both (only the known `fa_014` fails), reporter 20/20 both, planner all cases pass. The first
+   version scored 42/48 for two avoidable reasons (a 300-character cap cut the end of Playwright call logs; labelling our own failed
+   assertions as untrusted hurt the analysis). Borderline `judgment_call` cases are sensitive to prompt wording: a long rule in the middle
+   of the system prompt and a compact-JSON analysis block each flipped one case, so the rule is a short closing note and the analysis block
+   keeps its original format. `baseline.json` and the labels are unchanged.
+   The proxy key allows 60 requests and 100,000 tokens per minute, so fast runs return HTTP 429 for some planner cases; the harness
+   reports these as infrastructure errors and the cases pass when run alone.
 
 ## 4. Future improvements
 
 **Application**
 * **Empty-plan and invalid-plan handling.** The guard in `test_executor_node` and the new `PlanValidationError` both stop a bad run before
-  anything executes. For now they surface the problem only in the run record and server logs:
-  * The message is stored only in `detail_json["error"]`; `record_to_detail` and `RunDetail` never expose it, so the UI shows a FAILED run
-    with an empty timeline and no reason.
-  * On a replan that comes back empty or invalid, the catch-all in `service.py` calls `finalize_run`, which replaces `detail_json`
-    wholesale. That erases the plan, evidence, analysis and report stored for the review.
-  * Both points were found by reading the code and have not been reproduced against a live replan.
-  * Fix: merge the error into the existing record, add an `error` field to `RunDetail`, and ideally report an empty or rejected plan as an
-    "unsupported request" outcome instead of raising.
+  anything executes. Such a crash is now recorded as an `ERROR` run (separate from a `FAILED` test verdict on the app):
+  * `service.py` reads the checkpoint after the crash, stores `detail_json["agent_error"]` (failing node + redacted, capped message) and keeps
+    the plan, evidence, analysis and report produced before the crash, instead of replacing `detail_json` wholesale.
+  * `RunDetail.error` exposes it to the UI, and `/stats` counts `errored` separately so it does not skew the pass rate.
+  * Still open: ideally report an empty or rejected plan as an "unsupported request" outcome instead of raising.
 * **False-green runs.** Fail validation whenever any step FAILED, not only when an assertion failed (`test_contracts`).
 * **Action-name validation at the schema.** The planner path is validated in `plan_validator.py`; the schema still accepts any string and
   the `ACTION_REGISTRY` lookup is still outside the step's try-block (two strict-xfail contract tests).

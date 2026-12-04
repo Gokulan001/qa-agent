@@ -193,11 +193,13 @@ class QAAgentRuntimeState(TypedDict):
   validation_result: TestValidationResult | None
   failure_analysis_report: FailureAnalysisReport | None
   structured_qa_report: StructuredQAReport | None
+  llm_fallbacks: list[dict[str, str]]  # nodes whose LLM call failed and used a rule-based fallback
+  replayed_from: dict[str, str] | None  # set on a replay: the original run id and the stage it started from
   human_review_decision: HumanReviewDecision | None
   jira_issue_payload: JiraIssuePayload | None
   jira_issue_key: str | None
   jira_issue_url: str | None
-  created_at: datetime
+  jira_error: str | None  # why the ticket could not be created; the test result itself is still valid
   updated_at: datetime
   completed_at: datetime | None
 

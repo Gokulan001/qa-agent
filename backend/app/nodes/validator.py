@@ -213,5 +213,6 @@ def execution_validator_node(state: QAAgentRuntimeState):
   return {
     "validation_result": validation_result,
     "current_execution_status": overall_status,
+    "llm_fallbacks": [],  # each pass starts clean; the analyzer and reporter add to it again if they fall back
     "updated_at": datetime.now()
   }

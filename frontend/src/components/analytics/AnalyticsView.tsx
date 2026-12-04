@@ -32,6 +32,7 @@ const OUTCOME_COLOR: Record<string, string> = {
   Passed: "var(--status-pass)",
   Recovered: "var(--status-recovery)",
   Failed: "var(--status-fail)",
+  "Agent error": "oklch(0.828 0.189 84.429)",
   Running: "var(--brand-500)",
 };
 

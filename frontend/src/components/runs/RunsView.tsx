@@ -30,7 +30,7 @@ function sortRuns(runs: RunSummary[], sort: SortKey): RunSummary[] {
   );
 }
 
-const VALID_FILTERS: StatusFilter[] = ["ALL", "NEEDS_REVIEW", "RUNNING", "PAUSED", "COMPLETED", "FAILED"];
+const VALID_FILTERS: StatusFilter[] = ["ALL", "NEEDS_REVIEW", "RUNNING", "PAUSED", "COMPLETED", "FAILED", "ERROR"];
 
 /** Seed the status filter from ?status= so the Pending-reviews tile can deep-link here. */
 function initialStatus(): StatusFilter {

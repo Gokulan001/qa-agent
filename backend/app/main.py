@@ -1,7 +1,9 @@
 import asyncio, json
 
 from contextlib import asynccontextmanager
+from typing import Literal
 
+import aiosqlite
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
@@ -9,12 +11,15 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-from app.graph import build_graph, set_graph
+from app.graph import build_graph, checkpoint_serializer, set_graph
 from app.models.enums import HumanReviewAction
 from app.persistence.database import init_db
 from app.persistence.run_repository import get_run, list_runs, count_by_status
 from app.persistence.mappers import record_to_summary, record_to_detail
-from app.service import resume_run, start_run
+from app.service import (
+    JiraNotPossible, ReplayNotPossible, ResumeNotPossible, recover_orphaned_runs, replay_run, resume_failed_run,
+    resume_run, retry_jira_ticket, start_run,
+)
 from app.streaming.event_bus import get_channel
 
 
@@ -32,11 +37,19 @@ class ReviewDecision(BaseModel):
     new_instruction: str | None = None
 
 
+class ReplayRequest(BaseModel):
+    from_stage: Literal["execution", "analysis"]
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    async with AsyncSqliteSaver.from_conn_string("checkpoints.db") as saver:
-        set_graph(build_graph(checkpointer=saver))
+    async with aiosqlite.connect("checkpoints.db") as conn:
+        set_graph(build_graph(checkpointer=AsyncSqliteSaver(conn, serde=checkpoint_serializer())))
+        try:
+            await recover_orphaned_runs()
+        except Exception as error:  # never block startup because of the sweep
+            print(f"[Startup] Orphan sweep failed: {error}")
         yield
 
 
@@ -90,6 +103,41 @@ async def submit_decision(run_id: str, body: ReviewDecision):
         "new_instruction": body.new_instruction,
     })
     return {"ok": True}
+
+
+@app.post("/runs/{run_id}/resume")
+async def resume_from_checkpoint(run_id: str):
+    """Retry a run that stopped with an Agent error, from the node that stopped."""
+    if get_run(run_id) is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    try:
+        await resume_failed_run(run_id)
+    except ResumeNotPossible as error:
+        raise HTTPException(status_code=409, detail=str(error))
+    return {"ok": True}
+
+
+@app.post("/runs/{run_id}/replay")
+async def replay_from_stage(run_id: str, body: ReplayRequest):
+    """Start a new run from a saved stage of this run: the same plan again, or a new analysis of the saved result."""
+    if get_run(run_id) is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    try:
+        new_run_id = await replay_run(run_id, body.from_stage)
+    except ReplayNotPossible as error:
+        raise HTTPException(status_code=409, detail=str(error))
+    return {"run_id": new_run_id}
+
+
+@app.post("/runs/{run_id}/jira")
+async def create_jira_ticket(run_id: str):
+    """Try again to create the Jira ticket of a run whose first attempt failed."""
+    if get_run(run_id) is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    try:
+        return await retry_jira_ticket(run_id)
+    except JiraNotPossible as error:
+        raise HTTPException(status_code=409, detail=str(error))
 
 
 @app.get("/runs/{run_id}/evidence")

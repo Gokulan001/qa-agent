@@ -17,6 +17,7 @@ const STATUS_RING: Record<VisualStatus, string> = {
   running: "text-brand-400 ring-brand-500/40 bg-brand-500/10",
   pending: "text-charcoal-500 ring-white/10 bg-white/5",
   paused: "text-violet-300 ring-violet-500/40 bg-violet-500/10",
+  error: "text-amber-300 ring-amber-500/40 bg-amber-500/10",
 };
 
 export function StationStrip({

@@ -797,6 +797,7 @@ export function deriveStats(): DashboardStats {
     total_runs: RUN_DETAILS.length,
     passed: RUN_SUMMARIES.filter((r) => r.execution_status === "COMPLETED").length,
     failed: RUN_SUMMARIES.filter((r) => r.execution_status === "FAILED").length,
+    errored: RUN_SUMMARIES.filter((r) => r.execution_status === "ERROR").length,
     recovered: RUN_SUMMARIES.filter((r) => r.recovered).length,
     pending_reviews: RUN_SUMMARIES.filter((r) => r.review_status === "PENDING").length,
     jira_tickets: RUN_SUMMARIES.filter((r) => r.jira_issue_key != null).length,

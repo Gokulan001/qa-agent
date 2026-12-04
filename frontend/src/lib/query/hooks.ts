@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, type ReviewDecisionBody } from "@/lib/api/endpoints";
+import type { ReplayStage } from "@/types/enums";
 
 import { qk } from "./keys";
 
@@ -67,6 +68,44 @@ export function useStartRun() {
   return useMutation({
     mutationFn: ({ instruction, demoScenario }: { instruction: string; demoScenario?: string }) =>
       api.startRun(instruction, demoScenario),
+    retry: 0,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.runs() });
+      qc.invalidateQueries({ queryKey: qk.stats() });
+    },
+  });
+}
+
+export function useResumeRun(runId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.resumeRun(runId),
+    retry: 0,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.run(runId) });
+      qc.invalidateQueries({ queryKey: qk.runs() });
+      qc.invalidateQueries({ queryKey: qk.stats() });
+    },
+  });
+}
+
+export function useCreateJiraTicket(runId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.createJiraTicket(runId),
+    retry: 0,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.run(runId) });
+      qc.invalidateQueries({ queryKey: qk.runs() });
+      qc.invalidateQueries({ queryKey: qk.stats() });
+    },
+  });
+}
+
+export function useReplayRun(runId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (fromStage: ReplayStage) => api.replayRun(runId, fromStage),
     retry: 0,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.runs() });

@@ -36,7 +36,8 @@ class RunExecutionStatus(str, Enum):
     RUNNING = "RUNNING"
     PAUSED = "PAUSED"
     COMPLETED = "COMPLETED"
-    FAILED = "FAILED"
+    FAILED = "FAILED"  # the test ran and found a bug in the app under test
+    ERROR = "ERROR"  # the agent itself crashed (LLM, provider or infrastructure), so there is no verdict on the app
 
 
 class RunReviewStatus(str, Enum):
@@ -97,6 +98,22 @@ class EvidenceView(BaseModel):
 # Run detail  — GET /runs/{id}  (timeline / hero page)
 # Composes the summary + the nested objects that already exist in schemas.py
 # ---------------------------------------
+class RunError(BaseModel):
+    node: str | None = None
+    message: str
+    resumable: bool = False  # the run can continue from its last checkpoint (POST /runs/{id}/resume)
+
+
+class FallbackNotice(BaseModel):
+    node: str  # the node whose LLM call failed and used a rule-based fallback
+    reason: str
+
+
+class ReplayInfo(BaseModel):
+    run_id: str  # the run this one was replayed from
+    stage: str  # "execution" or "analysis"
+
+
 class RunDetail(BaseModel):
     summary: RunSummary
     execution_plan: TestExecutionPlan | None = None
@@ -106,6 +123,10 @@ class RunDetail(BaseModel):
     qa_report: StructuredQAReport | None = None
     review_decision: HumanReviewDecision | None = None
     jira_issue_url: str | None = None
+    jira_error: str | None = None
+    fallbacks: list[FallbackNotice] = []
+    replay: ReplayInfo | None = None
+    error: RunError | None = None
 
 
 # ---------------------------------------
@@ -115,6 +136,7 @@ class DashboardStats(BaseModel):
     total_runs: int
     passed: int
     failed: int
+    errored: int
     recovered: int
     pending_reviews: int
     jira_tickets: int

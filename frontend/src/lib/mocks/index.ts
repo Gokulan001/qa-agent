@@ -28,6 +28,7 @@ function combinedStats(): DashboardStats {
     total_runs: all.length,
     passed: all.filter((r) => r.execution_status === "COMPLETED").length,
     failed: all.filter((r) => r.execution_status === "FAILED").length,
+    errored: all.filter((r) => r.execution_status === "ERROR").length,
     recovered: all.filter((r) => r.recovered).length,
     pending_reviews: all.filter((r) => r.review_status === "PENDING").length,
     jira_tickets: all.filter((r) => r.jira_issue_key != null).length,

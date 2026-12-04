@@ -22,6 +22,7 @@ const TABS: { key: StatusFilter; label: string }[] = [
   { key: "RUNNING", label: "Running" },
   { key: "COMPLETED", label: "Passed" },
   { key: "FAILED", label: "Failed" },
+  { key: "ERROR", label: "Agent error" },
 ];
 
 export function RunsFilterBar({

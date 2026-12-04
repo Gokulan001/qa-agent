@@ -5,6 +5,7 @@ import type {
   FailureType,
   HumanReviewAction,
   RecoveryStrategy,
+  ReplayStage,
   RunExecutionStatus,
   RunReviewStatus,
   SeverityLevel,
@@ -164,6 +165,25 @@ export interface RunSummary {
   duration_ms: number | null;
 }
 
+export interface RunError {
+  node: string | null;
+  message: string;
+  /** The run can continue from its last checkpoint (POST /runs/{id}/resume). */
+  resumable?: boolean;
+}
+
+/** An LLM step (failure analysis or report) that failed and used a rule-based fallback. */
+export interface FallbackNotice {
+  node: string;
+  reason: string;
+}
+
+/** Set on a replayed run: the run it was started from and the stage it started at. */
+export interface ReplayInfo {
+  run_id: string;
+  stage: ReplayStage;
+}
+
 export interface RunDetail {
   summary: RunSummary;
   execution_plan: TestExecutionPlan | null;
@@ -172,12 +192,20 @@ export interface RunDetail {
   failure_analysis: FailureAnalysisReport | null;
   qa_report: StructuredQAReport | null;
   review_decision: HumanReviewDecision | null;
+  /** LLM steps that used a rule-based fallback. The test result itself is still real. */
+  fallbacks?: FallbackNotice[];
+  /** Why the Jira ticket could not be created. The test result itself is still real. */
+  jira_error?: string | null;
+  replay?: ReplayInfo | null;
+  /** Set when the agent itself crashed (execution_status ERROR). */
+  error?: RunError | null;
 }
 
 export interface DashboardStats {
   total_runs: number;
   passed: number;
   failed: number;
+  errored: number;
   recovered: number;
   pending_reviews: number;
   jira_tickets: number;

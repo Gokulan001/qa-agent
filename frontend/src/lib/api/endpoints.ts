@@ -10,7 +10,7 @@ import type {
   StartRunResponse,
   StructuredQAReport,
 } from "@/types/api";
-import type { HumanReviewAction } from "@/types/enums";
+import type { HumanReviewAction, ReplayStage } from "@/types/enums";
 
 import { request } from "./client";
 
@@ -37,6 +37,17 @@ export const api = {
     request<{ ok: boolean }>(`/runs/${id}/decision`, {
       method: "POST",
       body: JSON.stringify(body),
+    }),
+  /** Retry an Agent-error run from the step that stopped. */
+  resumeRun: (id: string) => request<{ ok: boolean }>(`/runs/${id}/resume`, { method: "POST" }),
+  /** Try again to create the Jira ticket of a run whose first attempt failed. */
+  createJiraTicket: (id: string) =>
+    request<{ jira_issue_key: string | null; jira_error: string | null }>(`/runs/${id}/jira`, { method: "POST" }),
+  /** Start a new run from a saved stage of this run. */
+  replayRun: (id: string, fromStage: ReplayStage) =>
+    request<StartRunResponse>(`/runs/${id}/replay`, {
+      method: "POST",
+      body: JSON.stringify({ from_stage: fromStage }),
     }),
 };
 
