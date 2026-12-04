@@ -52,9 +52,6 @@ def determine_human_review_route(state: QAAgentRuntimeState):
   if action == HumanReviewAction.APPROVED:
     return "jira_ticket_creator"
   if action == HumanReviewAction.RERUN_EXECUTION:
-    # Cap reruns at 1 — if already rerun once, end the run
-    if (state.get("rerun_attempt_count") or 0) >= 1:
-      return "success_report_generator"
     return "test_executor"
   if action == HumanReviewAction.REPLAN_AND_RERUN:
     return "test_planner"
