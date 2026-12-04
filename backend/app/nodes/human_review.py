@@ -8,7 +8,7 @@ from app.models.schemas import HumanReviewDecision, QAAgentRuntimeState
 from app.persistence.mappers import build_detail_payload, count_recovery_attempts
 from app.persistence.run_repository import mark_pending
 
-MAX_RERUNS = 3
+MAX_RERUNS = 1
 MAX_REPLANS = 2
 
 
@@ -28,7 +28,8 @@ def human_review_node(state: QAAgentRuntimeState, config):
   comments = decision.get("comments") or ""
   new_instruction = decision.get("new_instruction")
 
-  # Loop limits — counts are incremented by planner/executor on real execution.
+  # Loop limits live here and nowhere else. Counts are incremented by the planner and executor on real execution.
+  # A rerun or replan requested past its limit is treated as an approval.
   rerun_count = state.get("rerun_attempt_count", 0) or 0
   replan_count = state.get("replan_attempt_count", 0) or 0
   if action == HumanReviewAction.RERUN_EXECUTION and rerun_count >= MAX_RERUNS:
