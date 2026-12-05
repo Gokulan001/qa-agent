@@ -17,7 +17,8 @@ from app.actions.flavorjet import (
     view_order_history_action, view_order_detail_action,
     reorder_action, view_profile_action, update_profile_address_action,
     arm_self_healing_demo,
-    IDEMPOTENCY_STATE_CHECKS
+    IDEMPOTENCY_STATE_CHECKS,
+    QA_VISUAL,
 )
 from app.execution.observability import RuntimeEvidenceCollector, register_observability_listeners
 from app.execution.runtime_context import RuntimeExecutionContext
@@ -66,7 +67,9 @@ async def initialize_browser_session():
   playwright = await async_playwright().start()
   browser = context = None
   try:
-    browser = await playwright.chromium.launch(headless=False)
+    # Headless by default (servers have no display); QA_VISUAL=true opens a visible browser for demos.
+    # --disable-dev-shm-usage: containers (Fargate included) have a tiny /dev/shm that Chromium would otherwise crash on.
+    browser = await playwright.chromium.launch(headless=not QA_VISUAL, args=["--disable-dev-shm-usage"])
     context = await browser.new_context()
     page = await browser.new_page()
   except BaseException:

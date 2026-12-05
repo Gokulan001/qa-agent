@@ -1,6 +1,5 @@
 import os
 from datetime import datetime, timezone
-from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
@@ -9,6 +8,7 @@ from langchain_core.runnables import RunnableConfig
 from app.execution.security_sanitizer import sanitize
 from app.models.enums import JiraIssueType
 from app.models.schemas import ExecutionEvidenceBundle, JiraIssuePayload, QAAgentRuntimeState, StructuredQAReport
+from app.persistence.storage import REMOTE_PREFIX, load_screenshot
 
 load_dotenv()
 
@@ -214,22 +214,22 @@ def attach_screenshots_to_jira(issue_key: str, screenshot_paths: list[str]) -> N
 
   base_url = base_url.rstrip("/")
   for path_str in screenshot_paths:
-    path = Path(path_str)
-    if not path.exists():
+    name = path_str.removeprefix(REMOTE_PREFIX).rsplit("/", 1)[-1]
+    image = load_screenshot(path_str)
+    if image is None:
       continue
     try:
-      with open(path, "rb") as f:
-        response = httpx.post(
-          f"{base_url}/rest/api/3/issue/{issue_key}/attachments",
-          headers={"X-Atlassian-Token": "no-check"},
-          files={"file": (path.name, f, "image/png")},
-          auth=(email, api_token),
-          timeout=15.0,
-        )
-        response.raise_for_status()
-        print(f"[Jira] Attached screenshot: {path.name}")
+      response = httpx.post(
+        f"{base_url}/rest/api/3/issue/{issue_key}/attachments",
+        headers={"X-Atlassian-Token": "no-check"},
+        files={"file": (name, image, "image/png")},
+        auth=(email, api_token),
+        timeout=15.0,
+      )
+      response.raise_for_status()
+      print(f"[Jira] Attached screenshot: {name}")
     except Exception as e:
-      print(f"[Jira] Screenshot attach failed for {path.name}: {e}")
+      print(f"[Jira] Screenshot attach failed for {name}: {e}")
 
 
 def file_jira_ticket(state: dict, run_id: str, simulate_outage: bool = False) -> dict:
