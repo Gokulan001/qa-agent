@@ -1,0 +1,264 @@
+name: Deploy
+
+# CD = "Continuous Delivery": a commit that passed CI on main is shipped automatically.
+#
+#   push to main -> CI (tests) -> build + smoke-test + publish backend image -> deploy backend -> verify (roll back on failure)
+#                              \-> deploy frontend to Vercel
+#
+# The backend and frontend parts each have an on/off switch (a repository variable), because they need accounts
+# that may not exist yet. With the switch off the job is skipped and the run just reports what was left out.
+# Setup, and what every variable means: "CI/CD" in the README.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never two deploys at once, and never cancel one halfway: that could leave production half-updated.
+# A second deploy waits for the first. (The backend can only run one copy at a time, see the README.)
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Everything in ci.yml has to pass for this exact commit before anything below runs
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  deploy-status:
+    name: Report what is switched on
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      AWS_DEPLOY_ENABLED: ${{ vars.AWS_DEPLOY_ENABLED }}
+      VERCEL_DEPLOY_ENABLED: ${{ vars.VERCEL_DEPLOY_ENABLED }}
+      REF: ${{ github.ref }}
+    steps:
+      - name: Write the summary
+        run: |
+          {
+            echo "### Deploy status"
+            if [ "$REF" != "refs/heads/main" ]; then echo "- Only the main branch deploys. Nothing was deployed from \`$REF\`."; fi
+            if [ "$AWS_DEPLOY_ENABLED" = "true" ]; then echo "- Backend: **on**"; else echo "- Backend: **off**. Set the repository variable \`AWS_DEPLOY_ENABLED\` to \`true\` once AWS is set up."; fi
+            if [ "$VERCEL_DEPLOY_ENABLED" = "true" ]; then echo "- Frontend: **on**"; else echo "- Frontend: **off**. Set the repository variable \`VERCEL_DEPLOY_ENABLED\` to \`true\` once the Vercel project is set up."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------- backend (AWS) ----------------------------------
+  publish-backend-image:
+    name: Build, test and publish the backend image
+    needs: ci
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ENABLED == 'true'
+    # Native ARM runner: builds an arm64 image, and the Fargate task must be set to ARM64 to run it
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # lets this job ask GitHub for a short-lived identity token (OIDC) to show to AWS
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+    env:
+      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+    steps:
+      - name: Check the repository variables are filled in
+        run: |
+          for name in AWS_ROLE_ARN AWS_REGION ECR_REPOSITORY; do
+            [ -n "${!name}" ] || { echo "::error::The repository variable $name is not set (Settings > Secrets and variables > Actions > Variables)"; exit 1; }
+          done
+
+      - uses: actions/checkout@v7
+
+      # No AWS password is stored in GitHub. AWS trusts this repository's identity token and hands out
+      # temporary credentials for the role. The role decides what this pipeline may do.
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to the image registry (ECR)
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # The tag is the git commit, so every image maps to exactly one commit and a tag never changes meaning.
+      # There is deliberately no "latest" tag.
+      - name: Work out the image name
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: echo "name=$REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          load: true # keep it local until it has passed the smoke test
+          tags: ${{ steps.image.outputs.name }}
+          build-args: GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=backend-image
+          cache-to: type=gha,scope=backend-image,mode=max,ignore-error=true
+
+      # Test the exact image that is about to be published, not a similar one built earlier
+      - name: Smoke test the image
+        run: backend/scripts/smoke_test_image.sh "${{ steps.image.outputs.name }}" "$GITHUB_SHA"
+
+      - name: Publish the image
+        run: docker push "${{ steps.image.outputs.name }}"
+
+  deploy-backend:
+    name: Deploy the backend to ECS
+    needs: publish-backend-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # An "environment" records every deployment in GitHub. In its settings you can also require a person to
+    # approve each deploy, and keep variables and secrets that only deploy jobs can read.
+    environment:
+      name: production
+      url: ${{ vars.BACKEND_URL }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      ECS_CONTAINER: ${{ vars.ECS_CONTAINER }}
+      BACKEND_URL: ${{ vars.BACKEND_URL }}
+      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+    steps:
+      - name: Check the repository variables are filled in
+        run: |
+          for name in AWS_ROLE_ARN AWS_REGION ECS_CLUSTER ECS_SERVICE ECS_CONTAINER BACKEND_URL; do
+            [ -n "${!name}" ] || { echo "::error::The repository variable $name is not set (Settings > Secrets and variables > Actions > Variables)"; exit 1; }
+          done
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # The backend keeps live runs in memory, so only ONE copy may run. That means ECS must stop the old task
+      # before it starts the new one (min healthy 0%, max 100%). With the default (start the new one first) the
+      # new task would wait for the old one's database lock, the old one would wait for the new one to be
+      # healthy, and the deploy would hang. This step refuses to deploy to a service set up the wrong way.
+      - name: Check the service replaces its task instead of running two
+        run: |
+          read -r min max < <(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].deploymentConfiguration.[minimumHealthyPercent,maximumPercent]' --output text)
+          if [ "$min" != "0" ] || [ "$max" != "100" ]; then
+            echo "::error::The ECS service must have minimumHealthyPercent=0 and maximumPercent=100 (it has $min and $max). Two backends cannot share one database."
+            exit 1
+          fi
+          breaker=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].deploymentConfiguration.deploymentCircuitBreaker.rollback' --output text)
+          [ "$breaker" = "True" ] || [ "$breaker" = "true" ] || echo "::warning::The ECS deployment circuit breaker with rollback is off. A task that cannot start will be retried until the wait below times out."
+
+      # Remember what is running now, so there is something to go back to
+      - name: Note the task definition that is running now
+        id: previous
+        run: |
+          arn=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].taskDefinition' --output text)
+          echo "arn=$arn" >> "$GITHUB_OUTPUT"
+          aws ecs describe-task-definition --task-definition "$arn" --query taskDefinition > task-definition.json
+
+      # The task definition (CPU, memory, secrets, ports) was created once, by hand or infrastructure code.
+      # A deploy only swaps the image in it, so the pipeline needs to know nothing else about the task.
+      - name: Put the new image into the task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ env.ECS_CONTAINER }}
+          image: ${{ needs.publish-backend-image.outputs.image }}
+
+      - name: Deploy and wait until ECS reports the service stable
+        id: deploy
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          service: ${{ env.ECS_SERVICE }}
+          wait-for-service-stability: true
+          wait-for-minutes: 15
+
+      # "ECS says stable" is not the same as "the new version answers". Ask the live service.
+      - name: Check the live service is the new version and still protected
+        run: |
+          base="${BACKEND_URL%/}"
+          ok=0
+          for _ in $(seq 1 30); do
+            if body=$(curl -fsS --max-time 10 "$base/health") && grep -Eq "\"version\" *: *\"$GITHUB_SHA\"" <<<"$body"; then ok=1; break; fi
+            sleep 10
+          done
+          [ "$ok" = "1" ] || { echo "::error::$base/health did not report version $GITHUB_SHA within 5 minutes"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/stats")
+          [ "$code" = "401" ] || { echo "::error::$base/stats answered $code without an API key; it must answer 401"; exit 1; }
+          echo "Live: $body"
+
+      # If anything after the deploy step failed, point the service back at the previous task definition.
+      # The job still ends red, so the failure is never hidden.
+      - name: Roll back to the previous version
+        if: failure() && steps.deploy.outcome != 'skipped'
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.arn }}
+        run: |
+          echo "::warning::Rolling back to $PREVIOUS"
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --task-definition "$PREVIOUS" > /dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+
+  # ---------------------------------------------------------------- frontend (Vercel) ------------------------------
+  # Vercel can also deploy straight from GitHub on its own. This job exists so the dashboard is only deployed
+  # after the tests above passed. If you use it, disconnect the repository in the Vercel project's Git settings,
+  # or every push is deployed twice.
+  deploy-frontend:
+    name: Deploy the dashboard to Vercel
+    needs: ci
+    if: github.ref == 'refs/heads/main' && vars.VERCEL_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.FRONTEND_URL }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+    steps:
+      - name: Check the secrets are filled in
+        run: |
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -n "${!name}" ] || { echo "::error::The repository secret $name is not set (Settings > Secrets and variables > Actions > Secrets)"; exit 1; }
+          done
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      # Pinned to a major version, so a new Vercel release cannot change the deploy overnight
+      - name: Install the Vercel CLI
+        run: npm install --global vercel@68
+
+      # Three steps, as Vercel documents: fetch the project's settings and environment variables
+      # (NEXT_PUBLIC_API_BASE_URL lives there), build here, upload the finished build.
+      - name: Pull the Vercel project settings
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy the build
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      # Check the public address: the per-deployment URL can be behind Vercel's login wall
+      - name: Check the dashboard answers
+        if: env.FRONTEND_URL != ''
+        run: curl -fsS --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null "${FRONTEND_URL%/}"
