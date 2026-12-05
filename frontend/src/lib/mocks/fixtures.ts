@@ -331,6 +331,7 @@ const assertionFail: RunDetail = {
     failed_step_id: "step_003",
     recommended_next_action:
       "Add card validation before submission and render an inline error when validation fails.",
+    reasoning: null,
   },
   qa_report: {
     report_id: "qr_003",
@@ -505,6 +506,7 @@ const networkFail: RunDetail = {
     failed_step_id: "step_002",
     recommended_next_action:
       "Investigate the 500 on /api/menu/burgers and add a graceful error/empty state on the client.",
+    reasoning: null,
   },
   qa_report: {
     report_id: "qr_004",
@@ -670,6 +672,7 @@ const renderFail: RunDetail = {
     failure_category: "UI_RENDER_FAILURE",
     failed_step_id: "step_003",
     recommended_next_action: "Reproduce the hydration mismatch and ensure the detail page resolves its render.",
+    reasoning: null,
   },
   qa_report: {
     report_id: "qr_005",

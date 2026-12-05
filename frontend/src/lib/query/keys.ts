@@ -7,4 +7,5 @@ export const qk = {
   runDetail: (id: string) => [...qk.run(id), "detail"] as const,
   evidence: (id: string) => [...qk.run(id), "evidence"] as const,
   report: (id: string) => [...qk.run(id), "report"] as const,
+  artifact: (runId: string, artifactId: string) => [...qk.run(runId), "artifact", artifactId] as const,
 };

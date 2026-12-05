@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { artifactUrl } from "@/lib/api/endpoints";
+
+import { ArtifactImage } from "./ArtifactImage";
 
 export interface ThumbItem {
   artifact_id: string;
@@ -26,15 +27,15 @@ export function EvidenceThumbnails({ runId, items }: { runId: string; items: Thu
     <>
       <div className="flex flex-wrap gap-2">
         {items.map((item, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
           <button
             key={item.artifact_id}
             type="button"
             onClick={() => setOpenIndex(i)}
             className="group relative overflow-hidden rounded-lg border border-white/10 transition-colors hover:border-brand-500/50"
           >
-            <img
-              src={artifactUrl(runId, item.artifact_id)}
+            <ArtifactImage
+              runId={runId}
+              artifactId={item.artifact_id}
               alt={item.label}
               className="h-20 w-32 object-cover"
             />
@@ -50,9 +51,9 @@ export function EvidenceThumbnails({ runId, items }: { runId: string; items: Thu
           <DialogTitle className="font-mono text-xs">{current?.label}</DialogTitle>
           {current ? (
             <div className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={artifactUrl(runId, current.artifact_id)}
+              <ArtifactImage
+                runId={runId}
+                artifactId={current.artifact_id}
                 alt={current.label}
                 className="w-full rounded-lg"
               />

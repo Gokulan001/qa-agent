@@ -224,9 +224,6 @@ function StationPanel({
       <div className="space-y-3">
         {plannedExpected ? <Field label="Expected" value={plannedExpected} /> : null}
         <Field label="Action result" value={step.execution_message ?? "—"} />
-        {step.error_message && step.execution_status !== "FAILED" ? (
-          <Field label="Initial failure" value={step.error_message} />
-        ) : null}
 
         {step.failed_assertions.length > 0 && step.execution_status !== "FAILED" ? (
           <p className="text-charcoal-400 text-xs">
