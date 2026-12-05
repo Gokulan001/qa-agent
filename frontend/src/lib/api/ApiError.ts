@@ -1,5 +1,6 @@
 export type ApiErrorCode =
   | "NETWORK"
+  | "UNAUTHORIZED"
   | "NOT_FOUND"
   | "SERVER"
   | "BAD_REQUEST"
@@ -22,7 +23,10 @@ export class ApiError extends Error {
 export function friendlyMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "NETWORK") {
-      return "Cannot reach the QA Agent API. Is the backend running on :8000? (Or enable mock mode.)";
+      return "Cannot reach the QA Agent API. It may be switched off, or not running yet. Switch to Mock data, or start the backend.";
+    }
+    if (error.code === "UNAUTHORIZED") {
+      return "The QA Agent API needs an API key. Click the key icon in the top bar and enter it.";
     }
     if (error.code === "NOT_FOUND") return "Not found.";
     if (error.code === "SERVER") return "The QA Agent API returned a server error.";

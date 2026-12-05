@@ -1,26 +1,24 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-import { getUseMocks, setUseMocks } from "@/config/dataSource";
+import { setUseMocks } from "@/config/dataSource";
+import { useUseMocks } from "@/hooks/useUseMocks";
 import { useHealth } from "@/lib/query/hooks";
 import { cn } from "@/lib/utils";
 
+const noopSubscribe = () => () => {};
+
 export function DataSourceToggle() {
   const qc = useQueryClient();
-  const [mounted, setMounted] = useState(false);
-  const [useMocks, setLocal] = useState(true);
+  // false on the server and during hydration, true afterwards: localStorage is client-only.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const useMocks = useUseMocks();
   const health = useHealth();
-
-  useEffect(() => {
-    setMounted(true);
-    setLocal(getUseMocks());
-  }, []);
 
   const choose = (mocks: boolean) => {
     setUseMocks(mocks);
-    setLocal(mocks);
     void qc.invalidateQueries();
   };
 

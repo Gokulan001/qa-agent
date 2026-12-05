@@ -1,3 +1,4 @@
+import { ApiKeyButton } from "./ApiKeyButton";
 import { CommandTrigger } from "./CommandTrigger";
 import { DataSourceToggle } from "./DataSourceToggle";
 import { NewRunButton } from "./NewRunButton";
@@ -10,6 +11,7 @@ export function Topbar() {
       <div className="flex items-center gap-3">
         <CommandTrigger />
         <DataSourceToggle />
+        <ApiKeyButton />
         <NewRunButton />
       </div>
     </header>

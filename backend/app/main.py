@@ -1,21 +1,23 @@
-import asyncio, json
+import asyncio, json, os
 
 from contextlib import asynccontextmanager
 from typing import Literal
 
-import aiosqlite
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-from app.graph import build_graph, checkpoint_serializer, set_graph
+from app.auth import require_api_key
+from app.graph import build_graph, set_graph
 from app.models.enums import HumanReviewAction
+from app.persistence.checkpointing import open_checkpointer
 from app.persistence.database import init_db
+from app.persistence.storage import load_screenshot
 from app.persistence.run_repository import get_run, list_runs, count_by_status
 from app.persistence.mappers import record_to_summary, record_to_detail
+from app.startup import check_production_config, single_instance_guard
 from app.service import (
     JiraNotPossible, ReplayNotPossible, ResumeNotPossible, recover_orphaned_runs, replay_run, resume_failed_run,
     resume_run, retry_jira_ticket, start_run,
@@ -43,17 +45,20 @@ class ReplayRequest(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
-    async with aiosqlite.connect("checkpoints.db") as conn:
-        set_graph(build_graph(checkpointer=AsyncSqliteSaver(conn, serde=checkpoint_serializer())))
-        try:
-            await recover_orphaned_runs()
-        except Exception as error:  # never block startup because of the sweep
-            print(f"[Startup] Orphan sweep failed: {error}")
-        yield
+    check_production_config()
+    async with single_instance_guard():
+        init_db()
+        async with open_checkpointer() as checkpointer:
+            set_graph(build_graph(checkpointer=checkpointer))
+            try:
+                await recover_orphaned_runs()
+            except Exception as error:  # never block startup because of the sweep
+                print(f"[Startup] Orphan sweep failed: {error}")
+            yield
 
 
-app = FastAPI(lifespan=lifespan)
+# Every route except /health needs the API key when QA_API_KEY is set (see app/auth.py)
+app = FastAPI(lifespan=lifespan, dependencies=[Depends(require_api_key)])
 
 app.add_middleware(
     CORSMiddleware,
@@ -66,7 +71,7 @@ app.add_middleware(
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": os.getenv("GIT_SHA", "dev")}
 
 
 @app.post("/run")
@@ -157,16 +162,19 @@ def get_run_report(run_id: str):
 
 
 @app.get("/runs/{run_id}/artifacts/{artifact_id}")
-def get_artifact(run_id: str, artifact_id: str):
+async def get_artifact(run_id: str, artifact_id: str):
     record = get_run(run_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Run not found")
 
     evidence = (record.detail_json or {}).get("evidence") or {}
-    # Find the screenshot whose artifact_id matches, return its file from disk
+    # Find the screenshot whose artifact_id matches, return its image from storage or disk
     for shot in evidence.get("screenshots", []):
         if shot["artifact_id"] == artifact_id:
-            return FileResponse(shot["file_path"])
+            image = await asyncio.to_thread(load_screenshot, shot["file_path"])
+            if image is None:
+                raise HTTPException(status_code=404, detail="Screenshot file not found")
+            return Response(content=image, media_type="image/png")
 
     raise HTTPException(status_code=404, detail="Artifact not found")
 

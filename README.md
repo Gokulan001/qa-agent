@@ -81,7 +81,9 @@ This means:
 
 **Runs have an overall time limit.** Each LLM call and each browser action has its own timeout, but nothing bounded a run as a whole. `RUN_TIMEOUT_SECONDS` (default 600) now caps every graph call: a start, a review decision, a retry or a replay. Time spent waiting for a human at the review step is not counted. A run that goes over is cancelled, the executor's `finally` closes the browser, and the run ends as an Agent error ("The run took longer than 600s and was stopped") at the node that was running, with a Retry button that gives it a fresh limit. A synchronous LLM or Jira call that is already in flight cannot be interrupted and runs until its own timeout.
 
-**Crash recovery.** Every graph node is checkpointed to SQLite, so a stopped run can continue where it stopped instead of starting over. At server startup, any run still marked RUNNING (or PAUSED but not waiting at the review step) can only be an orphan, because background tasks die with the process. It is marked ERROR ("The server stopped while this run was in progress") with the plan, steps and evidence it had, and is never resumed automatically. The same applies to a run that crashed on an LLM outage: the run page shows **Retry from <step>**, which calls `POST /runs/{id}/resume` and re-runs only the node that stopped and the ones after it; earlier steps are not repeated. A run that stopped while filing its Jira ticket is not resumable, because re-running that node could create a second ticket. Runs waiting for human review simply stay waiting across restarts.
+**Crash recovery.** Every graph node is checkpointed (to SQLite locally, or Postgres when `DATABASE_URL` is set), so a stopped run can continue where it stopped instead of starting over. At server startup, any run still marked RUNNING (or PAUSED but not waiting at the review step) can only be an orphan, because background tasks die with the process. It is marked ERROR ("The server stopped while this run was in progress") with the plan, steps and evidence it had, and is never resumed automatically. The same applies to a run that crashed on an LLM outage: the run page shows **Retry from <step>**, which calls `POST /runs/{id}/resume` and re-runs only the node that stopped and the ones after it; earlier steps are not repeated. A run that stopped while filing its Jira ticket is not resumable, because re-running that node could create a second ticket. Runs waiting for human review simply stay waiting across restarts.
+
+**Idle database connections are kept alive.** Networks between the backend and Postgres (Docker's, a NAT gateway) can silently drop a connection that has sat idle. Without help, the next query on it waits for minutes, and everything queued behind it hits the connection pool's 30 s limit (`PoolTimeout`). That happened once in a container: a run reached human review, then ended as an Agent error. Every Postgres connection now sends TCP keepalives and fails a dead connection after 10 s (`POSTGRES_CONNECT_OPTIONS` in `persistence/database.py`), so the pool replaces it. Reproduced by dropping the replies of an established connection: the old settings stayed hung for over a minute, the new ones recovered in about 13 s.
 
 **Replay.** A finished, failed, errored or paused run can be replayed from two saved stages. `execution` runs the same plan again without calling the planner. `analysis` writes a new failure analysis and report from the saved evidence without opening a browser, and is only offered for runs that failed. A replay is a new run, named "... (replay)", that links back to the original, so the original record, its evidence and any Jira ticket stay untouched. It is seeded from the saved LangGraph state and copies only the plan, or the plan plus the saved result; earlier analysis, review decisions and Jira data are not carried over. A run that is still running cannot be replayed.
 
@@ -111,8 +113,8 @@ This means:
 | Orchestration | LangGraph (StateGraph + conditional edges) | State machine with interrupt/resume, checkpoint persistence |
 | Browser automation | Playwright (async API) | Reliable cross-browser automation, built-in waits |
 | LLM | Claude Haiku 4.5 (Anthropic) | Cost-conscious, low-latency small model — only 3 calls per run |
-| Persistence | SQLAlchemy + aiosqlite (SQLite) | Zero-setup, swap to Postgres via connection string |
-| Checkpointing | AsyncSqliteSaver (langgraph-checkpoint-sqlite) | Graph pause/resume across HTTP request boundaries |
+| Persistence | SQLAlchemy (SQLite locally, Postgres on Supabase when `DATABASE_URL` is set) | Zero-setup locally; run history survives container restarts when deployed |
+| Checkpointing | AsyncSqliteSaver / AsyncPostgresSaver (langgraph-checkpoint-sqlite / -postgres) | Graph pause/resume across HTTP request boundaries and server restarts |
 | Observability | LangSmith | Trace every LLM call, token usage, latency |
 | Frontend | Next.js 16, React 19, TypeScript 5 | App Router, server components |
 | Styling | Tailwind CSS v4, shadcn/ui, Framer Motion | Rapid premium UI with motion |
@@ -125,7 +127,7 @@ This means:
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/health` | GET | Liveness check |
+| `/health` | GET | Liveness check. The only endpoint that needs no API key |
 | `/run` | POST | Start a new QA run (accepts `user_instruction`, optional `demo_scenario`) |
 | `/runs` | GET | List all runs (summary view) |
 | `/stats` | GET | Aggregate counts by status |
@@ -136,8 +138,10 @@ This means:
 | `/runs/{run_id}/jira` | POST | Try again to create the Jira ticket of a run whose first attempt failed. Returns `jira_issue_key` or `jira_error` (409 if the run has a ticket or never failed to file one) |
 | `/runs/{run_id}/evidence` | GET | Evidence bundle (screenshots, console logs, network logs) |
 | `/runs/{run_id}/report` | GET | Structured QA report |
-| `/runs/{run_id}/artifacts/{artifact_id}` | GET | Serve a screenshot file |
+| `/runs/{run_id}/artifacts/{artifact_id}` | GET | Serve a screenshot (from Supabase Storage or the local folder) |
 | `/runs/{run_id}/stream` | GET | Real-time SSE stream of execution events |
+
+When `QA_API_KEY` is set, every endpoint above except `/health` answers `401` unless the request has a matching `X-API-Key` header.
 
 ---
 
@@ -156,7 +160,7 @@ This means:
 cd backend
 python -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt -c constraints.txt   # runtime + pytest; add -c constraints.txt to get the exact tested versions
 playwright install chromium
 
 # Create .env (see required variables below)
@@ -185,7 +189,32 @@ uvicorn app.main:app --reload --port 8000
 | `JIRA_API_TOKEN` | Jira API token |
 | `JIRA_PROJECT_KEY` | Jira project key |
 | `JIRA_ISSUE_TYPE` | Optional — Jira issue type name (defaults to `Bug`) |
-| `QA_VISUAL` | Optional — set `true` to run headed with slow-mo, for watching/recording a demo |
+| `QA_VISUAL` | Optional — set `true` to open a visible browser with slow-mo, for watching/recording a demo. Default is headless |
+| `DATABASE_URL` | Optional — Postgres connection string (Supabase Session pooler) for run history and checkpoints. Empty = local SQLite files |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` | Optional — private Supabase Storage bucket for screenshots. Empty = local `screenshots/` folder. Service key is server-side only |
+| `QA_API_KEY` | Optional locally, required when deployed — every endpoint except `/health` then needs this value in an `X-API-Key` header. Empty = no authentication (the server prints a warning) |
+| `APP_ENV` | Set to `production` in the container. The backend then refuses to start without `QA_API_KEY` and `DATABASE_URL`. The Docker image sets it |
+| `INSTANCE_LOCK_WAIT_SECONDS` | Optional: how long a starting backend waits for the previous one on the same Postgres database to stop, default `30` |
+
+### Updating dependencies
+
+`requirements.txt` lists the packages the app imports, pinned to the versions the tests pass on. `constraints.txt` pins everything else they pull in, so a build next month installs the same code as today. To upgrade: change the pins in `requirements.txt`, then in a clean environment run `pip install -r requirements.txt`, `pip freeze > constraints.txt` (keep the two comment lines at its top), and run `pytest`. The three LangGraph packages must be upgraded together.
+
+### Docker
+
+```bash
+cd backend
+docker build -t qa-agent-backend .
+docker run --rm -p 8000:8000 --env-file .env -e QA_API_KEY=<key> qa-agent-backend
+```
+
+The image runs headless Chromium as a non-root user, with `APP_ENV=production`, so `DATABASE_URL` and `QA_API_KEY` must be set or it exits at startup. Secrets are never baked into the image: `.env` is excluded by `.dockerignore` and values are supplied when the container starts. `docker run --env-file` keeps quotes and inline `# comments` as part of a value, so write each `.env` line as plain `NAME=value`. A local `docker build` uses the machine's own CPU architecture (arm64 on Apple Silicon). CI builds arm64 too, on a native ARM runner, so the Fargate task must be set to ARM64 (see "CI/CD"). FlavorJet's address is currently hardcoded to `localhost:3000` (`BASE_URL` in `flavorjet.py`), which a container cannot reach on the host.
+
+**Verified in a container (Docker Desktop, real Supabase):** it refuses to start without a key, rejects a second instance on the same database, stops gracefully, and a replacement container sees the previous container's runs and can retry an errored run from its checkpoint. A full run ran headless, saved its screenshots to Storage (none on the container's disk) and paused for review, including after the container sat idle for 5 minutes.
+
+### Running more than one instance
+
+Run **one** backend at a time, and **one** worker (the Dockerfile does this). Live runs, SSE streams and the "already being retried" guards live in the process's memory, and the startup sweep marks every RUNNING run as an Agent error, so a second backend on the same database would break the first one's runs. With `DATABASE_URL` set, a Postgres advisory lock enforces this: a second backend waits `INSTANCE_LOCK_WAIT_SECONDS`, then exits with a clear message, and the lock is released the moment the first one stops, crashed or not. When deploying, set the service's desired count to 1, and prefer "stop the old task, then start the new one" over a rolling update.
 
 ### Frontend
 
@@ -200,16 +229,84 @@ Port `3001` isn't cosmetic — FlavorJet itself runs on `:3000`, and the backend
 
 **Mock mode (default — no backend required):**
 
-The dashboard ships with `NEXT_PUBLIC_USE_MOCKS=true` by default. This loads 6 scenario fixtures covering pass/fail/pending states, so you can explore the full UI without running the backend or FlavorJet. Set `NEXT_PUBLIC_USE_MOCKS=false` and ensure the backend is running on `:8000` to switch to live mode.
+The dashboard ships with `NEXT_PUBLIC_USE_MOCKS=true` by default. This loads 6 scenario fixtures covering pass/fail/pending states, so you can explore the full UI without running the backend or FlavorJet. Keep it `true` for a deployed dashboard: it keeps working while the backend is switched off, and the Mock/Live toggle in the top bar switches to live data at any time. Set `NEXT_PUBLIC_USE_MOCKS=false` and ensure the backend is running on `:8000` to start in live mode.
+
+**Live mode and the API key.** When the backend has `QA_API_KEY` set, the dashboard shows a key icon in the top bar (red until a key is saved). Click it and paste the key; it is kept in that browser's localStorage and sent in an `X-API-Key` header, never in a URL. It is not a `NEXT_PUBLIC_` variable because those are copied into the public JavaScript. Screenshots and the live progress stream are fetched with the same header (a plain `<img>` or `EventSource` cannot send one). `NEXT_PUBLIC_API_BASE_URL` is copied into the build, so set it before `next build` (on Vercel, in the project's environment variables); a deployed dashboard needs the backend's `https://` URL.
+
+---
+
+## CI/CD
+
+**CI** (continuous integration) builds and tests every change automatically before it can be merged. **CD** (continuous delivery) ships a change that passed CI. Both run on GitHub Actions; the workflow files are in `.github/workflows/`.
+
+```
+pull request ──▶ ci.yml ──▶ backend tests │ frontend lint + build │ backend image builds and starts
+                                                 (all must pass to merge)
+
+merge to main ─▶ deploy.yml ──▶ ci.yml again, on the merged commit
+                                  ├─▶ build image ─▶ smoke test it ─▶ push to ECR ─▶ deploy to ECS ─▶ check the live
+                                  │                                                    service, roll back if it fails
+                                  └─▶ deploy the dashboard to Vercel
+```
+
+| File | What it does |
+|------|--------------|
+| `ci.yml` | Backend: install the pinned packages, `pip check`, run the offline tests. Frontend: `npm ci`, lint, build (which also type-checks). Image: build the Docker image and run `backend/scripts/smoke_test_image.sh` on it. Runs on every pull request, and is called by `deploy.yml`. |
+| `deploy.yml` | Runs on a push to `main` and does nothing unless `ci.yml` passed on that commit. Never runs two deploys at once. Deploying the backend and deploying the dashboard each have an on/off switch (below). |
+| `dependabot.yml` | Opens a monthly pull request for newer GitHub Actions, npm packages and the Docker base image. Python is excluded on purpose (see "Updating dependencies"). |
+| `backend/scripts/smoke_test_image.sh` | Starts the image next to a throwaway Postgres and checks: headless Chromium takes a screenshot, the container refuses to start without `QA_API_KEY`, `/health` answers with the right version, the API key is enforced, a second backend on the same database refuses to start, and a stop signal ends it cleanly. It needs no secrets, and runs the same on a laptop: `backend/scripts/smoke_test_image.sh <image> [expected-version]`. |
+
+**How a deploy stays safe**
+
+- **The tag is the commit.** The image is tagged with the git commit it was built from (no `latest`). `/health` reports that commit as `version`, and after a deploy the pipeline waits until the live service reports the new one. "ECS says stable" is not enough, because the old task can still be the one answering.
+- **The exact image that is published is the one that was smoke-tested**, not a similar one built earlier.
+- **One task at a time.** The backend keeps live runs in memory (see "Running more than one instance"), so ECS must stop the old task before starting the new one (`minimumHealthyPercent=0`, `maximumPercent=100`). The deploy refuses to run against a service set up differently. The price is about a minute or two without the API during a deploy.
+- **Rollback.** If the deploy or the live check fails, the service is pointed back at the previous task definition, and the run still ends red. With the ECS deployment circuit breaker on, ECS also rolls back by itself when a new task cannot start.
+- **No stored AWS password.** The job shows AWS a short-lived identity token that GitHub issues (OIDC), and AWS hands back temporary credentials for one role.
+- **Least privilege.** Jobs get read-only repository access; only the AWS jobs can request an identity token.
+
+### Turning the deploy on
+
+Until then the deploy jobs are skipped, and the run summary says which parts are off. Variables are under *Settings > Secrets and variables > Actions*.
+
+**Backend on AWS.** One-time setup, then set the variable `AWS_DEPLOY_ENABLED` to `true`:
+
+1. An ECR repository with *tag immutability* on, and the variables `ECR_REPOSITORY`, `AWS_REGION`.
+2. An ECS cluster and a Fargate service with **one** task, `runtimePlatform` **ARM64** (CI builds an arm64 image; a mismatch fails with `exec format error`), deployment `minimumHealthyPercent` 0 and `maximumPercent` 100, and the deployment circuit breaker with rollback on. The task definition holds everything the pipeline does not touch: CPU and memory, the secrets from Secrets Manager (`ANTHROPIC_API_KEY`, `DATABASE_URL`, `QA_API_KEY`, `SUPABASE_*`, `JIRA_*`, `TEST_*`, `LANGCHAIN_*`) and the FlavorJet address. Variables: `ECS_CLUSTER`, `ECS_SERVICE`, `ECS_CONTAINER` (the container's name in the task definition), `BACKEND_URL` (the public `https://` address).
+3. An IAM identity provider for `token.actions.githubusercontent.com`, and a role the pipeline assumes (variable `AWS_ROLE_ARN`). Its trust policy should accept only `repo:Gokulan001/qa-agent:ref:refs/heads/main` and `repo:Gokulan001/qa-agent:environment:production`. Its permissions: push to that one ECR repository, read and update that one ECS service and its task definitions, and pass the task's roles to ECS.
+
+**Dashboard on Vercel.** One-time setup, then set `VERCEL_DEPLOY_ENABLED` to `true`:
+
+1. Create the Vercel project with *Root Directory* `frontend`. Add `NEXT_PUBLIC_API_BASE_URL` (the backend's `https://` address) and `NEXT_PUBLIC_USE_MOCKS` in its environment variables. They are baked into the build.
+2. *Disconnect* the GitHub repository in the project's Git settings. Otherwise Vercel deploys by itself as well and every push is deployed twice.
+3. Add the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (the last two are in `.vercel/project.json` after `vercel link`) and the variable `FRONTEND_URL`.
+
+**CI is mandatory on `main`.** Branch protection (*Settings > Branches*) requires a pull request and these three checks to pass before anything is merged: `Backend tests`, `Frontend lint and build` and `Backend image builds and starts`. It applies to admins too, and force pushes to `main` and deleting it are blocked. No approving review is required, because this is a one-person project; raise it there if that changes. Optionally add a *required reviewer* to the `production` environment (*Settings > Environments*) so every deploy waits for your approval.
+
+**Rolling back by hand.** Revert the commit on `main` (a normal deploy of the older code), or re-run the *Deploy* workflow of an older commit from the Actions tab.
+
+**Not covered yet**
+
+- **Database migrations.** The tables are created at startup with `create_all`, which never changes a table that already exists. A change to an existing column needs a migration tool (such as Alembic) before it can be deployed.
+- `ci.yml` has run on GitHub and passed (pull request #9; the image job took 2 m 42 s, and 52 s once its layers were cached). `deploy.yml` has not run yet. The AWS and Vercel jobs have never run against real accounts: their shell logic was run locally against a fake AWS CLI and a fake backend, and both workflow files pass `actionlint`.
+- No vulnerability scan blocks a merge. `npm audit --omit=dev` reports 6 issues, all from `next@16.2.9` (fixed in 16.5.0, a minor bump; most of the advisories are in features the dashboard does not use, such as Server Actions, middleware and image optimization). The `shadcn` CLI, which pulled in about 20 more, is now a dev dependency because it only supplies one stylesheet at build time.
 
 ---
 
 ## Project Structure
 
 ```
+.github/
+├── workflows/
+│   ├── ci.yml                  # Tests, lint, build and image smoke test on every pull request
+│   └── deploy.yml              # On main: CI, then publish and deploy the backend (AWS) and the dashboard (Vercel)
+└── dependabot.yml              # Monthly update pull requests (Actions, npm, Docker)
+
 backend/
 ├── app/
 │   ├── main.py                 # FastAPI app, CORS, SSE endpoint, lifespan
+│   ├── auth.py                 # X-API-Key check applied to every route except /health
+│   ├── startup.py              # Production config check + single-instance lock
 │   ├── graph.py                # LangGraph state machine wiring
 │   ├── service.py              # Run orchestration (start, resume, retry, replay, startup recovery)
 │   ├── llm.py                  # LLM client: timeout, retries, readable provider errors
@@ -233,10 +330,15 @@ backend/
 │   │   ├── security_sanitizer.py  # Secret redaction + cleaning of text from the app under test
 │   │   └── observability.py    # Console/network log capture
 │   ├── models/                 # Pydantic schemas, enums, API DTOs
-│   ├── persistence/            # SQLAlchemy models, repository, mappers
+│   ├── persistence/            # SQLAlchemy models, repository, mappers, Postgres/SQLite checkpointer, screenshot storage
 │   └── streaming/
 │       └── event_bus.py        # In-memory asyncio.Queue per run → SSE
-└── requirements.txt
+├── Dockerfile                  # Headless-Chromium image, non-root, one worker
+├── scripts/
+│   └── smoke_test_image.sh     # Starts the image next to a Postgres and checks it (used by CI)
+├── requirements.txt            # Pinned runtime packages
+├── requirements-dev.txt        # + pytest
+└── constraints.txt             # Exact versions of everything they install
 
 frontend/
 ├── src/
@@ -272,11 +374,13 @@ frontend/
 
 ## Known Limitations
 
-- **Single-user only.** SQLite backend with no user/tenant isolation. Designed as a portfolio demo, not a multi-tenant service.
+- **Single-user only.** One shared API key and no user/tenant isolation. Designed as a portfolio demo, not a multi-tenant service. The key check does not rate-limit failed attempts.
+- **One backend instance.** Live state is in the process's memory (see "Running more than one instance"), so the service cannot be scaled out, and a deploy needs the old backend to stop before the new one is useful.
+- **Free-tier Supabase pauses after a week of inactivity.** The backend cannot start until the project is restored in the Supabase dashboard.
 - **No video/trace recording.** Only screenshots are captured. Playwright trace and video recording are architecturally supported but not yet enabled.
 - **`count_by_status` loads all rows in Python.** Fine at demo scale; needs SQL `GROUP BY` for production data volumes.
 - **Recovery chain is action-agnostic.** Strategies are selected by failure type, not by action context. A smarter system would use action-specific recovery paths.
-- **Orphan recovery assumes one server process.** The startup sweep treats every RUNNING run as dead, which is only true for a single process; running several workers against one database would need a heartbeat or lease instead.
+- **Orphan recovery assumes one server process.** The startup sweep treats every RUNNING run as dead, which is only true for a single process; running several workers against one database would need a heartbeat or lease instead. A Postgres advisory lock now stops a second backend from starting on the same database; it does not make several of them work together.
 - **A replay is an independent run.** Approving a replay of a run that already has a Jira ticket files a new ticket; nothing links or de-duplicates them.
 - **The duplicate-ticket check is best effort.** It relies on Jira's search, which can lag a few seconds behind a newly created ticket, and a failed search is treated as "no ticket yet" so ticket creation never depends on it.
 - **Fallback reports are deliberately plain.** When the LLM is unavailable they restate facts and use one simple category rule (API failure → network, failed step → execution, otherwise assertion). They give no root-cause reasoning and no business impact.

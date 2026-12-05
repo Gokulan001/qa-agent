@@ -1,0 +1,24 @@
+# Dependabot opens a pull request when a dependency has a newer version. The pull request runs the CI,
+# so you see whether the upgrade breaks anything before you merge it.
+#
+# Python is left out on purpose: requirements.txt, constraints.txt and the three LangGraph packages must be
+# upgraded together (see "Updating dependencies" in the README), which a bot cannot do.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: monthly

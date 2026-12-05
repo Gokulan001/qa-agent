@@ -1,5 +1,4 @@
 import { getUseMocks } from "@/config/dataSource";
-import { env } from "@/config/env";
 import { mockArtifactUrl } from "@/lib/mocks";
 import type {
   DashboardStats,
@@ -12,7 +11,7 @@ import type {
 } from "@/types/api";
 import type { HumanReviewAction, ReplayStage } from "@/types/enums";
 
-import { request } from "./client";
+import { apiFetch, request } from "./client";
 
 /** Body for POST /runs/{id}/decision — mirrors the backend ReviewDecision model. */
 export interface ReviewDecisionBody {
@@ -51,8 +50,15 @@ export const api = {
     }),
 };
 
-/** Binary artifact URL for <img src>. Mock-aware. */
-export function artifactUrl(runId: string, artifactId: string): string {
+/** The screenshot as a data URL, ready for <img src>. A plain image URL cannot carry the API key header,
+ *  so the image is fetched here with it, which also keeps the key out of the URL. */
+export async function fetchArtifactImage(runId: string, artifactId: string): Promise<string> {
   if (getUseMocks()) return mockArtifactUrl(runId, artifactId);
-  return `${env.apiBaseUrl}/runs/${runId}/artifacts/${artifactId}`;
+  const blob = await (await apiFetch(`/runs/${runId}/artifacts/${artifactId}`)).blob();
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }

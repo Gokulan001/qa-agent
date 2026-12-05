@@ -1,0 +1,18 @@
+# Keep secrets, local data and tooling out of the image
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+screenshots/
+tasks/
+evals/
+test-agent.py
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+pytest.ini
+requirements-dev.txt
+scripts/
+Dockerfile
+.dockerignore

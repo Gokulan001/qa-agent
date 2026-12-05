@@ -2,10 +2,20 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, type ReviewDecisionBody } from "@/lib/api/endpoints";
+import { api, fetchArtifactImage, type ReviewDecisionBody } from "@/lib/api/endpoints";
 import type { ReplayStage } from "@/types/enums";
 
 import { qk } from "./keys";
+
+/** A screenshot as an image source. Fetched with the API key, so it cannot be a plain <img src> URL. */
+export function useArtifactImage(runId: string, artifactId: string) {
+  return useQuery({
+    queryKey: qk.artifact(runId, artifactId),
+    queryFn: () => fetchArtifactImage(runId, artifactId),
+    staleTime: Infinity,
+    retry: 1,
+  });
+}
 
 export function useHealth() {
   return useQuery({
