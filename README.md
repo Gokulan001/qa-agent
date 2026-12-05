@@ -281,14 +281,14 @@ Until then the deploy jobs are skipped, and the run summary says which parts are
 2. *Disconnect* the GitHub repository in the project's Git settings. Otherwise Vercel deploys by itself as well and every push is deployed twice.
 3. Add the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (the last two are in `.vercel/project.json` after `vercel link`) and the variable `FRONTEND_URL`.
 
-**Make CI mandatory.** CI only blocks a merge if GitHub is told to enforce it: *Settings > Branches > Add rule* for `main`, then *Require a pull request before merging* and *Require status checks to pass*, and pick `Backend tests`, `Frontend lint and build` and `Backend image builds and starts`. Optionally add a *required reviewer* to the `production` environment (*Settings > Environments*) so every deploy waits for your approval.
+**CI is mandatory on `main`.** Branch protection (*Settings > Branches*) requires a pull request and these three checks to pass before anything is merged: `Backend tests`, `Frontend lint and build` and `Backend image builds and starts`. It applies to admins too, and force pushes to `main` and deleting it are blocked. No approving review is required, because this is a one-person project; raise it there if that changes. Optionally add a *required reviewer* to the `production` environment (*Settings > Environments*) so every deploy waits for your approval.
 
 **Rolling back by hand.** Revert the commit on `main` (a normal deploy of the older code), or re-run the *Deploy* workflow of an older commit from the Actions tab.
 
 **Not covered yet**
 
 - **Database migrations.** The tables are created at startup with `create_all`, which never changes a table that already exists. A change to an existing column needs a migration tool (such as Alembic) before it can be deployed.
-- The AWS and Vercel jobs have not run against real accounts yet. Their shell logic was run locally against a fake AWS CLI and a fake backend, and both workflow files pass `actionlint`.
+- `ci.yml` has run on GitHub and passed (pull request #9; the image job took 2 m 42 s, and 52 s once its layers were cached). `deploy.yml` has not run yet. The AWS and Vercel jobs have never run against real accounts: their shell logic was run locally against a fake AWS CLI and a fake backend, and both workflow files pass `actionlint`.
 - No vulnerability scan blocks a merge. `npm audit --omit=dev` reports 6 issues, all from `next@16.2.9` (fixed in 16.5.0, a minor bump; most of the advisories are in features the dashboard does not use, such as Server Actions, middleware and image optimization). The `shadcn` CLI, which pulled in about 20 more, is now a dev dependency because it only supplies one stylesheet at build time.
 
 ---
