@@ -24,6 +24,8 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<Respon
     res = await fetch(url, {
       ...init,
       headers: {
+        // ngrok's free plan answers browser API calls with a warning page unless this header is sent. Other hosts ignore it.
+        "ngrok-skip-browser-warning": "1",
         ...(key ? { "X-API-Key": key } : {}),
         ...(init?.headers ?? {}),
       },
