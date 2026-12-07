@@ -293,7 +293,7 @@ Until then the deploy jobs are skipped, and the run summary says which parts are
 
 - **Database migrations.** The tables are created at startup with `create_all`, which never changes a table that already exists. A change to an existing column needs a migration tool (such as Alembic) before it can be deployed.
 - `ci.yml` has run on GitHub and passed (pull request #9; the image job took 2 m 42 s, and 52 s once its layers were cached). `deploy.yml` has not run yet. The AWS and Vercel jobs have never run against real accounts: their shell logic was run locally against a fake AWS CLI and a fake backend, and both workflow files pass `actionlint`.
-- No vulnerability scan blocks a merge. `npm audit --omit=dev` reports 6 issues, all from `next@16.2.9` (fixed in 16.5.0, a minor bump; most of the advisories are in features the dashboard does not use, such as Server Actions, middleware and image optimization). The `shadcn` CLI, which pulled in about 20 more, is now a dev dependency because it only supplies one stylesheet at build time.
+- No vulnerability scan blocks a merge. `npm audit --omit=dev` reports 0 issues as of `next@16.5.1`; run it again now and then, because new advisories appear over time. The `shadcn` CLI, which pulled in about 20 more, is a dev dependency because it only supplies one stylesheet at build time.
 
 ---
 
