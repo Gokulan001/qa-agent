@@ -49,9 +49,75 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------- backend (AWS) ----------------------------------
+  # Fails in a minute, before anything is built or published, if the AWS side is not set up the way the pipeline expects.
+  check-aws-setup:
+    name: Check the AWS setup
+    needs: ci
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      ECS_CONTAINER: ${{ vars.ECS_CONTAINER }}
+      BACKEND_URL: ${{ vars.BACKEND_URL }}
+    steps:
+      - name: Check the settings are filled in
+        run: |
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION ECR_REPOSITORY ECS_CLUSTER ECS_SERVICE ECS_CONTAINER BACKEND_URL; do
+            [ -n "${!name}" ] || { echo "::error::$name is not set (keys: Settings > Secrets and variables > Actions > Secrets; everything else: Variables)"; exit 1; }
+          done
+          case "$BACKEND_URL" in https://*) ;; *) echo "::error::BACKEND_URL must start with https:// (the dashboard is served over https and cannot call plain http)"; exit 1;; esac
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # The backend keeps live runs in memory, so only ONE copy may run. That means ECS must stop the old task
+      # before it starts the new one (min healthy 0%, max 100%). With the default (start the new one first) the
+      # new task would wait for the old one's database lock, the old one would wait for the new one to be
+      # healthy, and the deploy would hang. This step refuses to deploy to a service set up the wrong way.
+      - name: Check the service replaces its task instead of running two
+        run: |
+          aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" > service.json
+          jq -e '.services[0].status == "ACTIVE"' service.json > /dev/null || { echo "::error::The ECS service $ECS_SERVICE was not found or is not ACTIVE in cluster $ECS_CLUSTER"; cat service.json; exit 1; }
+          min=$(jq -r '.services[0].deploymentConfiguration.minimumHealthyPercent' service.json)
+          max=$(jq -r '.services[0].deploymentConfiguration.maximumPercent' service.json)
+          if [ "$min" != "0" ] || [ "$max" != "100" ]; then
+            echo "::error::The ECS service must have minimumHealthyPercent=0 and maximumPercent=100 (it has $min and $max). Two backends cannot share one database."
+            exit 1
+          fi
+          [ "$(jq -r '.services[0].deploymentConfiguration.deploymentCircuitBreaker.rollback' service.json)" = "true" ] \
+            || echo "::warning::The ECS deployment circuit breaker with rollback is off. A task that cannot start will be retried until the wait below times out."
+          echo "arn=$(jq -r '.services[0].taskDefinition' service.json)" >> "$GITHUB_ENV"
+
+      # The deploy copies the service's current task definition and only swaps the image. So that definition has to be
+      # right already: the image is built for ARM64 (a task on X86_64 fails with "exec format error"), and the container
+      # the pipeline updates has to exist under the name in ECS_CONTAINER.
+      - name: Check the task definition fits the image
+        run: |
+          aws ecs describe-task-definition --task-definition "$arn" --query taskDefinition > task-definition.json
+          jq -e --arg name "$ECS_CONTAINER" '.containerDefinitions | map(.name) | index($name) != null' task-definition.json > /dev/null \
+            || { echo "::error::The task definition $arn has no container named $ECS_CONTAINER (it has: $(jq -r '[.containerDefinitions[].name] | join(", ")' task-definition.json))"; exit 1; }
+          arch=$(jq -r '.runtimePlatform.cpuArchitecture // "X86_64"' task-definition.json)
+          [ "$arch" = "ARM64" ] || { echo "::error::The task definition runs on $arch but the image is built for ARM64. Create a new revision with CPU architecture ARM64."; exit 1; }
+          jq -e '.requiresCompatibilities | index("FARGATE") != null' task-definition.json > /dev/null \
+            || { echo "::error::The task definition is not set up for Fargate"; exit 1; }
+          jq -e '.executionRoleArn != null' task-definition.json > /dev/null \
+            || { echo "::error::The task definition has no task execution role, so it cannot read its secrets or pull the image"; exit 1; }
+          echo "Task definition $arn looks right: $arch, container $ECS_CONTAINER." >> "$GITHUB_STEP_SUMMARY"
+
   publish-backend-image:
     name: Build, test and publish the backend image
-    needs: ci
+    needs: [ci, check-aws-setup]
     if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ENABLED == 'true'
     # Native ARM runner: builds an arm64 image, and the Fargate task must be set to ARM64 to run it
     runs-on: ubuntu-24.04-arm
@@ -95,9 +161,21 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: echo "name=$REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
+      # Tags in the registry are immutable, so publishing the same commit twice would fail. This makes re-running a
+      # deploy that failed later on safe: the image that was already published (and tested) is reused.
+      - name: Check whether this commit's image is already published
+        id: published
+        run: |
+          if docker manifest inspect "${{ steps.image.outputs.name }}" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "The image for this commit is already in the registry, so it is reused." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - uses: docker/setup-buildx-action@v4
+        if: steps.published.outputs.exists != 'true'
 
       - name: Build the image
+        if: steps.published.outputs.exists != 'true'
         uses: docker/build-push-action@v7
         with:
           context: backend
@@ -109,9 +187,11 @@ jobs:
 
       # Test the exact image that is about to be published, not a similar one built earlier
       - name: Smoke test the image
+        if: steps.published.outputs.exists != 'true'
         run: backend/scripts/smoke_test_image.sh "${{ steps.image.outputs.name }}" "$GITHUB_SHA"
 
       - name: Publish the image
+        if: steps.published.outputs.exists != 'true'
         run: docker push "${{ steps.image.outputs.name }}"
 
   deploy-backend:
@@ -146,22 +226,6 @@ jobs:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
-
-      # The backend keeps live runs in memory, so only ONE copy may run. That means ECS must stop the old task
-      # before it starts the new one (min healthy 0%, max 100%). With the default (start the new one first) the
-      # new task would wait for the old one's database lock, the old one would wait for the new one to be
-      # healthy, and the deploy would hang. This step refuses to deploy to a service set up the wrong way.
-      - name: Check the service replaces its task instead of running two
-        run: |
-          read -r min max < <(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
-            --query 'services[0].deploymentConfiguration.[minimumHealthyPercent,maximumPercent]' --output text)
-          if [ "$min" != "0" ] || [ "$max" != "100" ]; then
-            echo "::error::The ECS service must have minimumHealthyPercent=0 and maximumPercent=100 (it has $min and $max). Two backends cannot share one database."
-            exit 1
-          fi
-          breaker=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
-            --query 'services[0].deploymentConfiguration.deploymentCircuitBreaker.rollback' --output text)
-          [ "$breaker" = "True" ] || [ "$breaker" = "true" ] || echo "::warning::The ECS deployment circuit breaker with rollback is off. A task that cannot start will be retried until the wait below times out."
 
       # Remember what is running now, so there is something to go back to
       - name: Note the task definition that is running now

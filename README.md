@@ -246,8 +246,9 @@ pull request ──▶ ci.yml ──▶ backend tests │ frontend lint + build 
                                                  (all must pass to merge)
 
 merge to main ─▶ deploy.yml ──▶ ci.yml again, on the merged commit
-                                  ├─▶ build image ─▶ smoke test it ─▶ push to ECR ─▶ deploy to ECS ─▶ check the live
-                                  │                                                    service, roll back if it fails
+                                  ├─▶ check the AWS setup ─▶ build image ─▶ smoke test it ─▶ push to ECR ─▶ deploy to ECS
+                                  │                                          (then, if a task is running: check the live
+                                  │                                           service, roll back if it fails)
                                   └─▶ deploy the dashboard to Vercel
 ```
 
@@ -262,10 +263,12 @@ merge to main ─▶ deploy.yml ──▶ ci.yml again, on the merged commit
 
 - **The tag is the commit.** The image is tagged with the git commit it was built from (no `latest`). `/health` reports that commit as `version`, and after a deploy the pipeline waits until the live service reports the new one. "ECS says stable" is not enough, because the old task can still be the one answering.
 - **The exact image that is published is the one that was smoke-tested**, not a similar one built earlier.
+- **Checked before anything is built.** A first job reads the AWS side (the service's replace-not-overlap setting, a container with the expected name, CPU architecture ARM64, Fargate, an execution role, a `https://` `BACKEND_URL`) and stops in about a minute with a plain message if something is off, before an image is built or published.
+- **Safe to re-run.** Image tags are immutable, so a re-run of a deploy that failed late reuses the image already published for that commit instead of failing on the push.
 - **One task at a time.** The backend keeps live runs in memory (see "Running more than one instance"), so ECS must stop the old task before starting the new one (`minimumHealthyPercent=0`, `maximumPercent=100`). The deploy refuses to run against a service set up differently. The price is about a minute or two without the API during a deploy.
 - **Rollback.** If the deploy or the live check fails, the service is pointed back at the previous task definition, and the run still ends red. With the ECS deployment circuit breaker on, ECS also rolls back by itself when a new task cannot start.
 - **No AWS password in the repository.** The pipeline uses the access keys of a dedicated IAM user (`github-deployer`), stored as encrypted GitHub secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`). OIDC, which avoids long-lived keys, is not available on the AWS Free plan. The user's policy allows only: push to one ECR repository, register task definitions, update one ECS service, and pass one role to ECS. Delete the user and its key when the project ends.
-- **Least privilege.** Jobs get read-only repository access; only the AWS jobs can request an identity token.
+- **Least privilege.** Jobs get read-only repository access.
 
 ### Turning the deploy on
 
@@ -274,8 +277,9 @@ Until then the deploy jobs are skipped, and the run summary says which parts are
 **Backend on AWS.** One-time setup, then set the variable `AWS_DEPLOY_ENABLED` to `true`:
 
 1. An ECR repository with *tag immutability* on, and the variables `ECR_REPOSITORY`, `AWS_REGION`.
-2. An ECS cluster and a Fargate service with **one** task, `runtimePlatform` **ARM64** (CI builds an arm64 image; a mismatch fails with `exec format error`), deployment `minimumHealthyPercent` 0 and `maximumPercent` 100, and the deployment circuit breaker with rollback on. The task definition holds everything the pipeline does not touch: CPU and memory, the secrets from Secrets Manager (`ANTHROPIC_API_KEY`, `DATABASE_URL`, `QA_API_KEY`, `SUPABASE_*`, `JIRA_*`, `TEST_*`, `LANGCHAIN_*`) and the FlavorJet address. Variables: `ECS_CLUSTER`, `ECS_SERVICE`, `ECS_CONTAINER` (the container's name in the task definition), `BACKEND_URL` (the public `https://` address).
-3. An IAM user `github-deployer` with the narrow policy described above and one access key, saved as the GitHub secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `BACKEND_URL` is only needed once the backend has a public `https://` address.
+2. An ECS cluster and a Fargate service with **one** task, `runtimePlatform` **ARM64** (CI builds an arm64 image; a mismatch fails with `exec format error`), deployment `minimumHealthyPercent` 0 and `maximumPercent` 100, and the deployment circuit breaker with rollback on. The task definition holds everything the pipeline does not touch: CPU and memory, the secrets from SSM Parameter Store, `/qa-agent/*` (`ANTHROPIC_API_KEY`, `DATABASE_URL`, `QA_API_KEY`, `SUPABASE_*`, `JIRA_*`, `TEST_*`, `LANGCHAIN_*`), `CORS_ORIGINS` (the dashboard's address) and the FlavorJet address. Variables: `ECS_CLUSTER`, `ECS_SERVICE`, `ECS_CONTAINER` (the container's name in the task definition), `BACKEND_URL` (the public `https://` address).
+3. An IAM user `github-deployer` with the narrow policy described above and one access key, saved as the GitHub secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `BACKEND_URL` has to be set before the first deploy.
+4. A public `https://` address for the backend. A Fargate task gets a new IP every time it starts and the dashboard (served over `https`) cannot call a plain `http` IP, so a second container in the task, `cloudflared` (a Cloudflare Tunnel), connects out to Cloudflare and Cloudflare serves `https://api.<your domain>` to it. It needs a domain on Cloudflare, and its token is kept in SSM like the other secrets. Nothing listens on the internet directly, so the task's security group needs no inbound rule.
 
 **Dashboard on Vercel.** One-time setup, then set `VERCEL_DEPLOY_ENABLED` to `true`:
 
@@ -292,7 +296,7 @@ Until then the deploy jobs are skipped, and the run summary says which parts are
 **Not covered yet**
 
 - **Database migrations.** The tables are created at startup with `create_all`, which never changes a table that already exists. A change to an existing column needs a migration tool (such as Alembic) before it can be deployed.
-- `ci.yml` has run on GitHub and passed (pull request #9; the image job took 2 m 42 s, and 52 s once its layers were cached). `deploy.yml` has not run yet. The AWS and Vercel jobs have never run against real accounts: their shell logic was run locally against a fake AWS CLI and a fake backend, and both workflow files pass `actionlint`.
+- `ci.yml` has run on GitHub and passed (pull request #9; the image job took 2 m 42 s, and 52 s once its layers were cached). `deploy.yml` has run only with both switches off. The AWS and Vercel jobs have never run against real accounts: their shell logic was run locally against a fake AWS CLI and a fake backend, and both workflow files pass `actionlint`.
 - No vulnerability scan blocks a merge. `npm audit --omit=dev` reports 0 issues as of `next@16.5.1`; run it again now and then, because new advisories appear over time. The `shadcn` CLI, which pulled in about 20 more, is a dev dependency because it only supplies one stylesheet at build time.
 
 ---
