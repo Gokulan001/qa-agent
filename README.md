@@ -189,6 +189,8 @@ uvicorn app.main:app --reload --port 8000
 | `JIRA_API_TOKEN` | Jira API token |
 | `JIRA_PROJECT_KEY` | Jira project key |
 | `JIRA_ISSUE_TYPE` | Optional — Jira issue type name (defaults to `Bug`) |
+| `FLAVORJET_URL` | Optional — the FlavorJet to test, e.g. `https://flavorjet.vercel.app`. Empty = `http://localhost:3000` |
+| `CORS_ORIGINS` | Optional — dashboard addresses allowed to call the API, comma separated. Empty = `http://localhost:3001` |
 | `QA_VISUAL` | Optional — set `true` to open a visible browser with slow-mo, for watching/recording a demo. Default is headless |
 | `DATABASE_URL` | Optional — Postgres connection string (Supabase Session pooler) for run history and checkpoints. Empty = local SQLite files |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` | Optional — private Supabase Storage bucket for screenshots. Empty = local `screenshots/` folder. Service key is server-side only |
@@ -208,7 +210,7 @@ docker build -t qa-agent-backend .
 docker run --rm -p 8000:8000 --env-file .env -e QA_API_KEY=<key> qa-agent-backend
 ```
 
-The image runs headless Chromium as a non-root user, with `APP_ENV=production`, so `DATABASE_URL` and `QA_API_KEY` must be set or it exits at startup. Secrets are never baked into the image: `.env` is excluded by `.dockerignore` and values are supplied when the container starts. `docker run --env-file` keeps quotes and inline `# comments` as part of a value, so write each `.env` line as plain `NAME=value`. A local `docker build` uses the machine's own CPU architecture (arm64 on Apple Silicon). CI builds arm64 too, on a native ARM runner, so the Fargate task must be set to ARM64 (see "CI/CD"). FlavorJet's address is currently hardcoded to `localhost:3000` (`BASE_URL` in `flavorjet.py`), which a container cannot reach on the host.
+The image runs headless Chromium as a non-root user, with `APP_ENV=production`, so `DATABASE_URL` and `QA_API_KEY` must be set or it exits at startup. Secrets are never baked into the image: `.env` is excluded by `.dockerignore` and values are supplied when the container starts. `docker run --env-file` keeps quotes and inline `# comments` as part of a value, so write each `.env` line as plain `NAME=value`. A local `docker build` uses the machine's own CPU architecture (arm64 on Apple Silicon). CI builds arm64 too, on a native ARM runner, so the Fargate task must be set to ARM64 (see "CI/CD"). Inside a container `localhost` is the container itself, so point `FLAVORJET_URL` at a deployed FlavorJet.
 
 **Verified in a container (Docker Desktop, real Supabase):** it refuses to start without a key, rejects a second instance on the same database, stops gracefully, and a replacement container sees the previous container's runs and can retry an errored run from its checkpoint. A full run ran headless, saved its screenshots to Storage (none on the container's disk) and paused for review, including after the container sat idle for 5 minutes.
 
@@ -225,7 +227,7 @@ npm run dev -- -p 3001
 # Dashboard available at http://localhost:3001
 ```
 
-Port `3001` isn't cosmetic — FlavorJet itself runs on `:3000`, and the backend's CORS policy in `main.py` only allows `http://localhost:3001`. Running the dashboard on the default port collides with FlavorJet and live-mode API calls will be CORS-blocked.
+Port `3001` isn't cosmetic — FlavorJet itself runs on `:3000`, and by default the backend's CORS policy only allows `http://localhost:3001` (set `CORS_ORIGINS` for a deployed dashboard). Running the dashboard on the default port collides with FlavorJet and live-mode API calls will be CORS-blocked.
 
 **Mock mode (default — no backend required):**
 

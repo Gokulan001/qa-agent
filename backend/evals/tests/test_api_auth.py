@@ -66,6 +66,16 @@ def test_cors_preflight_does_not_need_the_key(client, monkeypatch):
     assert "x-api-key" in response.headers["access-control-allow-headers"].lower()
 
 
+def test_cors_origins_default_to_the_local_dashboard(monkeypatch):
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    assert main_module.cors_origins() == ["http://localhost:3001", "http://127.0.0.1:3001"]
+
+
+def test_cors_origins_come_from_the_environment(monkeypatch):
+    monkeypatch.setenv("CORS_ORIGINS", "https://qa.example.com/, https://other.vercel.app")
+    assert main_module.cors_origins() == ["https://qa.example.com", "https://other.vercel.app"]
+
+
 def test_production_refuses_to_start_without_a_key(monkeypatch):
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.delenv("QA_API_KEY", raising=False)

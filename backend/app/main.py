@@ -60,9 +60,15 @@ async def lifespan(app: FastAPI):
 # Every route except /health needs the API key when QA_API_KEY is set (see app/auth.py)
 app = FastAPI(lifespan=lifespan, dependencies=[Depends(require_api_key)])
 
+
+def cors_origins() -> list[str]:
+    """Dashboard addresses allowed to call this API: CORS_ORIGINS (comma separated), else the local dashboard."""
+    configured = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+    return configured or ["http://localhost:3001", "http://127.0.0.1:3001"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3001", "http://127.0.0.1:3001"],
+    allow_origins=cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
