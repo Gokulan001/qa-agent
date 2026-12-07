@@ -264,7 +264,7 @@ merge to main ─▶ deploy.yml ──▶ ci.yml again, on the merged commit
 - **The exact image that is published is the one that was smoke-tested**, not a similar one built earlier.
 - **One task at a time.** The backend keeps live runs in memory (see "Running more than one instance"), so ECS must stop the old task before starting the new one (`minimumHealthyPercent=0`, `maximumPercent=100`). The deploy refuses to run against a service set up differently. The price is about a minute or two without the API during a deploy.
 - **Rollback.** If the deploy or the live check fails, the service is pointed back at the previous task definition, and the run still ends red. With the ECS deployment circuit breaker on, ECS also rolls back by itself when a new task cannot start.
-- **No stored AWS password.** The job shows AWS a short-lived identity token that GitHub issues (OIDC), and AWS hands back temporary credentials for one role.
+- **No AWS password in the repository.** The pipeline uses the access keys of a dedicated IAM user (`github-deployer`), stored as encrypted GitHub secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`). OIDC, which avoids long-lived keys, is not available on the AWS Free plan. The user's policy allows only: push to one ECR repository, register task definitions, update one ECS service, and pass one role to ECS. Delete the user and its key when the project ends.
 - **Least privilege.** Jobs get read-only repository access; only the AWS jobs can request an identity token.
 
 ### Turning the deploy on
@@ -275,13 +275,15 @@ Until then the deploy jobs are skipped, and the run summary says which parts are
 
 1. An ECR repository with *tag immutability* on, and the variables `ECR_REPOSITORY`, `AWS_REGION`.
 2. An ECS cluster and a Fargate service with **one** task, `runtimePlatform` **ARM64** (CI builds an arm64 image; a mismatch fails with `exec format error`), deployment `minimumHealthyPercent` 0 and `maximumPercent` 100, and the deployment circuit breaker with rollback on. The task definition holds everything the pipeline does not touch: CPU and memory, the secrets from Secrets Manager (`ANTHROPIC_API_KEY`, `DATABASE_URL`, `QA_API_KEY`, `SUPABASE_*`, `JIRA_*`, `TEST_*`, `LANGCHAIN_*`) and the FlavorJet address. Variables: `ECS_CLUSTER`, `ECS_SERVICE`, `ECS_CONTAINER` (the container's name in the task definition), `BACKEND_URL` (the public `https://` address).
-3. An IAM identity provider for `token.actions.githubusercontent.com`, and a role the pipeline assumes (variable `AWS_ROLE_ARN`). Its trust policy should accept only `repo:Gokulan001/qa-agent:ref:refs/heads/main` and `repo:Gokulan001/qa-agent:environment:production`. Its permissions: push to that one ECR repository, read and update that one ECS service and its task definitions, and pass the task's roles to ECS.
+3. An IAM user `github-deployer` with the narrow policy described above and one access key, saved as the GitHub secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `BACKEND_URL` is only needed once the backend has a public `https://` address.
 
 **Dashboard on Vercel.** One-time setup, then set `VERCEL_DEPLOY_ENABLED` to `true`:
 
 1. Create the Vercel project with *Root Directory* `frontend`. Add `NEXT_PUBLIC_API_BASE_URL` (the backend's `https://` address) and `NEXT_PUBLIC_USE_MOCKS` in its environment variables. They are baked into the build.
 2. *Disconnect* the GitHub repository in the project's Git settings. Otherwise Vercel deploys by itself as well and every push is deployed twice.
 3. Add the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (the last two are in `.vercel/project.json` after `vercel link`) and the variable `FRONTEND_URL`.
+
+**Start and stop.** The service is kept at 0 tasks, so nothing runs or bills. A deploy then only registers the new version. To use the live backend, run the *Start or stop the backend* workflow (Actions tab, *Run workflow*, choose `start`); run it again with `stop` when done. A running task costs about $0.05 an hour (estimate; check AWS pricing).
 
 **CI is mandatory on `main`.** Branch protection (*Settings > Branches*) requires a pull request and these three checks to pass before anything is merged: `Backend tests`, `Frontend lint and build` and `Backend image builds and starts`. It applies to admins too, and force pushes to `main` and deleting it are blocked. No approving review is required, because this is a one-person project; raise it there if that changes. Optionally add a *required reviewer* to the `production` environment (*Settings > Environments*) so every deploy waits for your approval.
 

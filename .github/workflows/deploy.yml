@@ -2,7 +2,8 @@ name: Deploy
 
 # CD = "Continuous Delivery": a commit that passed CI on main is shipped automatically.
 #
-#   push to main -> CI (tests) -> build + smoke-test + publish backend image -> deploy backend -> verify (roll back on failure)
+#   push to main -> CI (tests) -> build + smoke-test + publish backend image -> register the new version on the ECS service
+#                              (if a task is running: it is replaced and the live service is verified, with rollback on failure)
 #                              \-> deploy frontend to Vercel
 #
 # The backend and frontend parts each have an on/off switch (a repository variable), because they need accounts
@@ -57,27 +58,29 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write # lets this job ask GitHub for a short-lived identity token (OIDC) to show to AWS
     outputs:
       image: ${{ steps.image.outputs.name }}
     env:
-      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_REGION: ${{ vars.AWS_REGION }}
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
     steps:
       - name: Check the repository variables are filled in
         run: |
-          for name in AWS_ROLE_ARN AWS_REGION ECR_REPOSITORY; do
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION ECR_REPOSITORY; do
             [ -n "${!name}" ] || { echo "::error::The repository variable $name is not set (Settings > Secrets and variables > Actions > Variables)"; exit 1; }
           done
 
       - uses: actions/checkout@v7
 
-      # No AWS password is stored in GitHub. AWS trusts this repository's identity token and hands out
-      # temporary credentials for the role. The role decides what this pipeline may do.
+      # Access keys of the IAM user github-deployer, kept as encrypted GitHub secrets. (OIDC, which needs no stored
+      # key, is not available on the AWS Free plan.) The user's policy lets it only push to one ECR repository
+      # and update one ECS service.
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Log in to the image registry (ECR)
@@ -123,24 +126,25 @@ jobs:
       url: ${{ vars.BACKEND_URL }}
     permissions:
       contents: read
-      id-token: write
     env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_REGION: ${{ vars.AWS_REGION }}
       ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
       ECS_SERVICE: ${{ vars.ECS_SERVICE }}
       ECS_CONTAINER: ${{ vars.ECS_CONTAINER }}
       BACKEND_URL: ${{ vars.BACKEND_URL }}
-      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
     steps:
       - name: Check the repository variables are filled in
         run: |
-          for name in AWS_ROLE_ARN AWS_REGION ECS_CLUSTER ECS_SERVICE ECS_CONTAINER BACKEND_URL; do
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION ECS_CLUSTER ECS_SERVICE ECS_CONTAINER; do
             [ -n "${!name}" ] || { echo "::error::The repository variable $name is not set (Settings > Secrets and variables > Actions > Variables)"; exit 1; }
           done
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
       # The backend keeps live runs in memory, so only ONE copy may run. That means ECS must stop the old task
@@ -167,6 +171,16 @@ jobs:
           echo "arn=$arn" >> "$GITHUB_OUTPUT"
           aws ecs describe-task-definition --task-definition "$arn" --query taskDefinition > task-definition.json
 
+      # The service is normally kept at 0 tasks to save money (see "Start and stop" in the README). Then a deploy only
+      # registers the new version, which is used the next time the backend is started; there is nothing to replace
+      # and nothing to check.
+      - name: Check whether a task is running
+        id: running
+        run: |
+          count=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].desiredCount' --output text)
+          echo "desired=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" = "0" ]; then echo "The service is stopped (0 tasks): the new version is only registered." >> "$GITHUB_STEP_SUMMARY"; fi
+
       # The task definition (CPU, memory, secrets, ports) was created once, by hand or infrastructure code.
       # A deploy only swaps the image in it, so the pipeline needs to know nothing else about the task.
       - name: Put the new image into the task definition
@@ -189,6 +203,7 @@ jobs:
 
       # "ECS says stable" is not the same as "the new version answers". Ask the live service.
       - name: Check the live service is the new version and still protected
+        if: steps.running.outputs.desired != '0'
         run: |
           base="${BACKEND_URL%/}"
           ok=0
@@ -204,7 +219,7 @@ jobs:
       # If anything after the deploy step failed, point the service back at the previous task definition.
       # The job still ends red, so the failure is never hidden.
       - name: Roll back to the previous version
-        if: failure() && steps.deploy.outcome != 'skipped'
+        if: failure() && steps.deploy.outcome != 'skipped' && steps.running.outputs.desired != '0'
         env:
           PREVIOUS: ${{ steps.previous.outputs.arn }}
         run: |
