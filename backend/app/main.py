@@ -27,6 +27,8 @@ from app.streaming.event_bus import get_channel
 
 load_dotenv()
 
+SSE_KEEPALIVE_SECONDS = 15
+
 
 class Instruction(BaseModel):
     user_instruction: str
@@ -195,7 +197,12 @@ async def stream_run(run_id: str):
         print(f"[SSE] Client connected to stream for run {run_id}")
 
         while True:
-            event = await channel.get()
+            try:
+                event = await asyncio.wait_for(channel.get(), SSE_KEEPALIVE_SECONDS)
+            except asyncio.TimeoutError:
+                # A comment line that clients ignore. Proxies such as Cloudflare close a stream that is silent for ~100 s.
+                yield ": keepalive\n\n"
+                continue
             payload = json.dumps(event)
             print(f"[SSE] Sending to client: {payload}")
             yield f"data: {payload}\n\n"
