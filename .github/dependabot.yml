@@ -3,15 +3,19 @@
 #
 # Python is left out on purpose: requirements.txt, constraints.txt and the three LangGraph packages must be
 # upgraded together (see "Updating dependencies" in the README), which a bot cannot do.
+# Version-update PRs are paused (limit 0): dependencies are upgraded by hand, so the PR list only holds our own work.
+# Raise the limit to turn them back on. Security alerts are a separate GitHub setting and are not affected.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: monthly
 
   - package-ecosystem: npm
     directory: /frontend
+    open-pull-requests-limit: 0
     schedule:
       interval: monthly
     groups:
@@ -20,5 +24,6 @@ updates:
 
   - package-ecosystem: docker
     directory: /backend
+    open-pull-requests-limit: 0
     schedule:
       interval: monthly
