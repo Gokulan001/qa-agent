@@ -13,7 +13,8 @@ username = os.getenv("TEST_USERNAME")
 password = os.getenv("TEST_PASSWORD")
 QA_VISUAL = os.getenv("QA_VISUAL", "false").lower() == "true"
 
-BASE_URL = "http://localhost:3000"
+# The app under test. Set FLAVORJET_URL to test a deployed FlavorJet; the default is a local one.
+BASE_URL = (os.getenv("FLAVORJET_URL", "").strip() or "http://localhost:3000").rstrip("/")
 
 CATEGORY_SLUGS = {
     "appetizers": "appetizers",
