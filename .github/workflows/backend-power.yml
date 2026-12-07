@@ -1,0 +1,64 @@
+name: Start or stop the backend
+
+# The backend only costs money while a task runs (about $0.05 an hour). The ECS service is kept at 0 tasks, and this
+# workflow switches it to 1 (start) or back to 0 (stop). Run it from the Actions tab: "Run workflow", pick an action.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Start (1 task) or stop (0 tasks)
+        type: choice
+        options: [start, stop]
+        required: true
+
+# Never two power changes at once
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  power:
+    name: ${{ inputs.action }} the backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      BACKEND_URL: ${{ vars.BACKEND_URL }}
+      ACTION: ${{ inputs.action }}
+    steps:
+      - name: Check the settings are filled in
+        run: |
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION ECS_CLUSTER ECS_SERVICE; do
+            [ -n "${!name}" ] || { echo "::error::$name is not set (Settings > Secrets and variables > Actions)"; exit 1; }
+          done
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set the number of tasks
+        run: |
+          if [ "$ACTION" = "start" ]; then count=1; else count=0; fi
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --desired-count "$count" > /dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          echo "The service now has desiredCount=$count." >> "$GITHUB_STEP_SUMMARY"
+
+      # Only when starting: wait until the backend answers, so you know it is ready
+      - name: Wait until the backend answers
+        if: inputs.action == 'start' && vars.BACKEND_URL != ''
+        run: |
+          base="${BACKEND_URL%/}"
+          for _ in $(seq 1 30); do
+            if body=$(curl -fsS --max-time 10 "$base/health"); then echo "Live: $body" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$base/health did not answer within 5 minutes"; exit 1
