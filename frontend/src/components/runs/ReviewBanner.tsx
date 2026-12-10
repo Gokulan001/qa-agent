@@ -11,6 +11,7 @@ import { buildJourney } from "@/components/timeline/buildTimeline";
 import { StationStrip } from "@/components/timeline/StationStrip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { pluralize } from "@/lib/format/number";
 import { useSubmitDecision } from "@/lib/query/hooks";
 import type { RunDetail } from "@/types/api";
 import type { HumanReviewAction } from "@/types/enums";
@@ -147,8 +148,8 @@ function Content({ detail }: { detail: RunDetail }) {
         <StationStrip stages={buildJourney(detail)} />
 
         <p className="text-charcoal-500 text-[11px]">
-          {ev?.screenshots.length ?? 0} screenshots · {ev?.console_logs.length ?? 0} console ·{" "}
-          {ev?.network_logs.length ?? 0} network records captured below.
+          {pluralize(ev?.screenshots.length ?? 0, "screenshot")} · {ev?.console_logs.length ?? 0} console ·{" "}
+          {pluralize(ev?.network_logs.length ?? 0, "network record")} captured below.
         </p>
       </div>
 
