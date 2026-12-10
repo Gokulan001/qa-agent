@@ -32,6 +32,10 @@ backend/screenshots/
 .claude/settings.local.json
 .DS_Store
 
+# local AI-assistant context files (they can contain test logins and internal hostnames)
+AGENTS.md
+CLAUDE.md
+
 # task/notes files — local only
 backend/tasks/*.md
 frontend/README.md
