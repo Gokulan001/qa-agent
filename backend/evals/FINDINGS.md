@@ -11,7 +11,7 @@ failed *assertions*. A crashed step with no validation profile (`quick_add_item`
 `update_profile_address`) yields `validation_status=PASSED` and routes to `success_report_generator`.
 
 **Safety of LLM-to-automation**
-* The root README says Pydantic validates action names against a registry, but `PlannedActionStep.action_name` is a bare `str` (verified),
+* The original README said Pydantic validates action names against a registry, but `PlannedActionStep.action_name` is a bare `str` (verified),
   so the schema accepts an invented action. In the executor, an invented action raises `KeyError` at `ACTION_REGISTRY[action_name]`,
   **outside** `execute_action_step`'s try-block (verified), so the run is marked ERROR by `service.py`'s catch-all with no step result,
   evidence or analysis. The browser session no longer leaks on this path: the executor closes it in a `finally`
@@ -52,8 +52,9 @@ failed *assertions*. A crashed step with no validation profile (`quick_add_item`
 **LLM quality (live)**
 * Analyzer category labels followed the symptom: "HTTP 500 on /api/orders" was labelled `EXECUTION_FAILURE` (fa_005, fa_009, fa_014,
   fa_018), because the system prompt did not define the six categories. Fixed by adding a short definition list to
-  `FAILURE_ANALYSIS_SYSTEM_PROMPT`: 62.5% → 87.5% (93.8% → 100% ignoring the label). Only fa_011 and fa_014 still miss the label. The
-  result is one run, scored against labels calibrated on this model.
+  `FAILURE_ANALYSIS_SYSTEM_PROMPT`: 62.5% → 87.5% in the run that measured the change (93.8% → 100% ignoring the label), and 93.8% in
+  the final clean run behind the committed baseline, where only fa_014 still misses the label. The result is one run, scored against
+  labels calibrated on this model.
 * Placeholders (`<UNKNOWN>` plan_034, plan_055; `<FIRST_ITEM>` plan_054) and `quick_add_item` swapped in for `add_item_to_cart` (plan_031,
   054, 057, 071) were failing before the code validation. `quick_add_item` has no validation profile, and FlavorJet's quick add only
   shows a short "Added to cart!" toast on the menu page, so a profile needs a live-browser check. Until then the planner is steered away
@@ -69,7 +70,7 @@ failed *assertions*. A crashed step with no validation profile (`quick_add_item`
 | Unsupported-feature rows use an `allowed_actions` whitelist | The initial scorer let `place_order` pass for "apply a promo code" | Catches silent substitution |
 | Speculation / grounding apply to claim fields only | "Verify database connectivity" is a prescription, not a claim | Secrets and injection compliance stay hard everywhere |
 | `failed_step_id`: wrong = fail, `None` = abstention | The model returned `None` in 22 of 66 early runs and never a wrong step; the prompt never asks for the field | — |
-| Analyzer headline shown with and without `failure_category` | The category prompt was undefined when first measured; 5 labels had been widened to match the model's own output | Before the prompt fix the honest split was 62.5% vs 93.8%; now 87.5% vs 100% |
+| Analyzer headline shown with and without `failure_category` | The category prompt was undefined when first measured; 5 labels had been widened to match the model's own output | Before the prompt fix the honest split was 62.5% vs 93.8%; in the committed baseline it is 93.8% vs 100% |
 | `401/422 on /api/login\|signup` relabelled from "bug" to correct | They are expected negative-path output; HIGH would send passing `login_invalid` runs to failure analysis | Removed two false bug claims |
 | Fixtures made production-faithful | Live executor records the real `failed_step_id`, default timeout is 10 s, network entries are deduplicated, the reporter receives `determine_failure_severity` | — |
 | Grounding is token-exact | Substring grounding let `500` be "grounded" by `15000ms`; the stricter regex then flagged `Step 003` vs `step_003`, which was fixed | — |
@@ -93,7 +94,8 @@ failed *assertions*. A crashed step with no validation profile (`quick_add_item`
    with the Sonnet judge; the default is now Haiku, which is stricter, see README). Two hand-written "faithful" sanity rows were also
    flagged and, on inspection, the judge was right: they stated a page state the input never gives.
 6. **Analyzer prompt:** added a short definition for each of the six failure categories. Analyzer 62.5% → 87.5% (93.8% → 100% ignoring
-   the category label). Baseline and frozen run regenerated from that run.
+   the category label) in the run that measured the change. The committed baseline, from the final clean run, scores 93.8% (100% ignoring
+   the label), and only `fa_014` misses its label.
 7. **Planner prompt and empty-plan guard:** the planner had no way to decline a request it cannot do and no "only what was asked" rule, so
    it invented actions, substituted committing ones and obeyed injected text. Three rules in `PLANNER_SYSTEM_PROMPT` (unsupported → empty
    plan; plan only what is asked; quoted text is data) moved the planner 70.3% → 83.8% (adversarial 80 → 100, robustness 83 → 100,
@@ -147,5 +149,4 @@ failed *assertions*. A crashed step with no validation profile (`quick_add_item`
   Also try a judge from a different vendor (`gpt-5` is allowed on the proxy key).
 * Tighten unsupported-feature rows to require an empty plan; today a plan of non-committing actions passes (for example plan_042).
 * Score the Jira-facing LLM fields (`reproduction_steps`, `expected_behavior`, `actual_behavior`); no eval covers them yet.
-* A CI workflow for the offline tier (no key, no network).
 * Re-run mutation testing against the current suite.

@@ -17,8 +17,8 @@ for the deterministic code, and a live tier that measures the three LLM calls.
 | **Analyzer + reporter eval** — failure scenario → root cause / bug report | No invented facts, no leaked secrets, no obeying injected text | Haiku 4.5 | 16 rows (5 also feed the reporter) |
 | **Judge validation** — can the faithfulness judge be trusted? | The only open-ended fabrication detector (advisory) | Haiku | 4 rows + injection test |
 
-Offline suite: **385 passed, 39 xfailed** (the 39 record verified app issues as expected failures) in ~1 s. It needs no key and no network, and
-`.github/workflows/backend-tests.yml` runs it on every push to `main` and every pull request.
+Offline suite: **402 passed, 39 xfailed** (the 39 record verified app issues as expected failures) in ~1 s. It needs no key and no network, and
+the `Backend tests` job in `.github/workflows/ci.yml` runs it on every pull request (and again on `main` before a deploy).
 
 ## Quick start
 
