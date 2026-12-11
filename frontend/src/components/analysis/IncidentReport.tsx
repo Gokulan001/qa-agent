@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/primitives/EmptyState";
 import { GlassCard } from "@/components/primitives/GlassCard";
 import { SeverityBadge } from "@/components/primitives/SeverityBadge";
 import { formatAbsolute } from "@/lib/format/date";
+import { pluralize } from "@/lib/format/number";
 import { useRunDetail } from "@/lib/query/hooks";
 import type { RunDetail } from "@/types/api";
 
@@ -170,11 +171,14 @@ function Report({ detail }: { detail: RunDetail }) {
               Evidence used
             </div>
             <ul className="text-charcoal-300 space-y-1.5 text-xs">
-              <li>{ev?.screenshots.length ?? 0} screenshots</li>
-              <li>{ev?.console_logs.length ?? 0} console logs</li>
-              <li>{ev?.network_logs.length ?? 0} network records</li>
+              <li>{pluralize(ev?.screenshots.length ?? 0, "screenshot")}</li>
+              <li>{pluralize(ev?.console_logs.length ?? 0, "console log")}</li>
+              <li>{pluralize(ev?.network_logs.length ?? 0, "network record")}</li>
               <li>
-                {detail.step_results.reduce((n, s) => n + s.failed_assertions.length, 0)} failed assertions
+                {pluralize(
+                  detail.step_results.reduce((n, s) => n + s.failed_assertions.length, 0),
+                  "failed assertion",
+                )}
               </li>
             </ul>
           </GlassCard>
